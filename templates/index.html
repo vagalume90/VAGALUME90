@@ -3,10 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>VAGALUME90 — Portal do Ecossistema</title>
+<title>Entrar | VAGALUME90</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=JetBrains+Mono:wght@300;400;700&family=Outfit:wght@300;400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Outfit:wght@300;400;600&display=swap" rel="stylesheet">
 
 <style>
 :root {
@@ -14,32 +14,24 @@
   --gold: #F5C030;
   --plasma: #E8407A;
   --matrix: #4FA3FF;
+  --ok: #72ffa0;
   --glass-bg: rgba(245,192,48,0.04);
   --glass-border: rgba(245,192,48,0.18);
   --glass-border-active: rgba(245,192,48,0.55);
-  --text-dim: rgba(245,192,48,0.45);
-  --text-bright: #F5C030;
+  --text-dim: rgba(245,220,140,0.7);
   --font-title: 'Bebas Neue', sans-serif;
-  --font-mono: 'JetBrains Mono', monospace;
-  --font-body: 'Outfit', sans-serif;
+  --font-body: 'Outfit', system-ui, -apple-system, 'Segoe UI', sans-serif;
 }
 
-*, *::before, *::after {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
 html, body {
   width: 100%;
-  height: 100%;
+  min-height: 100%;
   background: var(--void);
   color: var(--gold);
   font-family: var(--font-body);
   overflow-x: hidden;
-  overflow-y: auto;
-  min-height: 100%;
-  user-select: none;
 }
 
 #neural-canvas {
@@ -58,39 +50,15 @@ html, body {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 24px;
-  padding: 70px 16px 56px;
+  gap: 22px;
+  padding: 40px 16px 48px;
 }
 
-.sigil {
-  position: fixed;
-  font-family: var(--font-mono);
-  font-size: 10px;
-  line-height: 1.7;
-  color: var(--text-dim);
-  letter-spacing: 0.05em;
-  z-index: 10;
-  pointer-events: none;
-}
-
-.sigil span {
-  color: var(--gold);
-  font-weight: 700;
-}
-
-.sigil.tl { top: 18px; left: 20px; }
-.sigil.tr { top: 18px; right: 20px; text-align: right; }
-.sigil.bl { bottom: 44px; left: 20px; }
-.sigil.br { bottom: 44px; right: 20px; text-align: right; }
-
-#header {
-  text-align: center;
-  position: relative;
-}
+#header { text-align: center; }
 
 #header h1 {
   font-family: var(--font-title);
-  font-size: clamp(38px, 8vw, 72px);
+  font-size: clamp(40px, 8vw, 72px);
   letter-spacing: 0.12em;
   line-height: 1;
   background: linear-gradient(135deg, #F5C030 0%, #FFE599 40%, #E8407A 80%, #F5C030 100%);
@@ -98,125 +66,51 @@ html, body {
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
-  animation: shimmer 4s linear infinite;
+  animation: shimmer 6s linear infinite;
 }
 
 #header p {
-  font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 15px;
   color: var(--text-dim);
-  letter-spacing: 0.3em;
-  margin-top: 4px;
-  text-transform: uppercase;
+  margin-top: 6px;
 }
 
-@keyframes shimmer {
-  to { background-position: 200% center; }
-}
+@keyframes shimmer { to { background-position: 200% center; } }
 
+/* Olho decorativo */
 #eye-container {
   position: relative;
-  width: 130px;
-  height: 130px;
+  width: 110px;
+  height: 110px;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
 }
 
-.ring {
-  position: absolute;
-  border-radius: 50%;
-  border: 1.5px solid transparent;
-}
+.ring { position: absolute; border-radius: 50%; border: 1.5px solid transparent; }
+.ring-1 { width: 110px; height: 110px; border-top-color: var(--gold); border-bottom-color: var(--gold); animation: spin1 4s linear infinite; }
+.ring-2 { width: 88px; height: 88px; border-top-color: var(--plasma); border-bottom-color: var(--plasma); animation: spin2 3s linear infinite reverse; }
+.ring-3 { width: 66px; height: 66px; border-top-color: var(--matrix); border-bottom-color: var(--matrix); animation: spin1 2.2s linear infinite; }
 
-.ring-1 {
-  width: 130px;
-  height: 130px;
-  border-top-color: var(--gold);
-  border-right-color: rgba(245,192,48,0.2);
-  border-bottom-color: var(--gold);
-  border-left-color: rgba(245,192,48,0.2);
-  animation: spin1 3.5s linear infinite;
-}
-
-.ring-2 {
-  width: 105px;
-  height: 105px;
-  border-top-color: var(--plasma);
-  border-right-color: rgba(232,64,122,0.2);
-  border-bottom-color: var(--plasma);
-  border-left-color: rgba(232,64,122,0.2);
-  animation: spin2 2.8s linear infinite reverse;
-}
-
-.ring-3 {
-  width: 82px;
-  height: 82px;
-  border-top-color: var(--matrix);
-  border-right-color: rgba(79,163,255,0.15);
-  border-bottom-color: var(--matrix);
-  border-left-color: rgba(79,163,255,0.15);
-  animation: spin1 2s linear infinite;
-}
-
-.ring-4 {
-  width: 62px;
-  height: 62px;
-  border-top-color: rgba(245,192,48,0.6);
-  border-right-color: transparent;
-  border-bottom-color: rgba(245,192,48,0.6);
-  border-left-color: transparent;
-  animation: spin2 1.4s linear infinite reverse;
-}
-
-@keyframes spin1 {
-  to { transform: rotate(360deg); }
-}
-
-@keyframes spin2 {
-  to { transform: rotate(-360deg); }
-}
+@keyframes spin1 { to { transform: rotate(360deg); } }
+@keyframes spin2 { to { transform: rotate(-360deg); } }
 
 #eye-core {
-  width: 42px;
-  height: 42px;
+  width: 38px;
+  height: 38px;
   border-radius: 50%;
   background: radial-gradient(circle at 38% 35%, #FFE28A, #F5C030 40%, #C8860A 75%, #4A2D00);
-  box-shadow:
-    0 0 20px rgba(245,192,48,0.9),
-    0 0 50px rgba(245,192,48,0.4),
-    0 0 90px rgba(245,192,48,0.15),
-    inset 0 0 10px rgba(0,0,0,0.4);
-  animation: breathe 3s ease-in-out infinite;
-  position: relative;
-  z-index: 2;
-}
-
-#eye-core::after {
-  content: '';
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%,-50%);
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background: radial-gradient(circle, #1a0a00, #07070A);
-  box-shadow: 0 0 6px rgba(232,64,122,0.8);
+  box-shadow: 0 0 22px rgba(245,192,48,0.8), 0 0 50px rgba(245,192,48,0.3);
+  animation: breathe 3.5s ease-in-out infinite;
 }
 
 @keyframes breathe {
-  0%,100% {
-    transform: scale(1);
-    box-shadow: 0 0 20px rgba(245,192,48,.9), 0 0 50px rgba(245,192,48,.4), 0 0 90px rgba(245,192,48,.15);
-  }
-  50% {
-    transform: scale(1.12);
-    box-shadow: 0 0 32px rgba(245,192,48,1), 0 0 80px rgba(245,192,48,.6), 0 0 130px rgba(245,192,48,.25);
-  }
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.08); }
 }
 
+/* Cartões de acesso */
 #consoles-wrapper {
   position: relative;
   width: 100%;
@@ -229,89 +123,58 @@ html, body {
   border-radius: 16px;
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
-  padding: 28px 28px 24px;
-  transition: opacity 0.4s ease, transform 0.4s ease;
-  position: relative;
-  overflow: hidden;
+  padding: 28px 26px 24px;
 }
 
-.console::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 60px;
-  height: 2px;
-  background: linear-gradient(90deg, var(--gold), transparent);
-}
-
-.console::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 2px;
-  height: 60px;
-  background: linear-gradient(180deg, var(--gold), transparent);
-}
-
-.console.hidden {
-  display: none;
-}
+.console.hidden { display: none; }
 
 .console-title {
   font-family: var(--font-title);
-  font-size: 22px;
-  letter-spacing: 0.15em;
+  font-size: 26px;
+  letter-spacing: 0.08em;
   color: var(--gold);
   margin-bottom: 4px;
 }
 
 .console-sub {
-  font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 15px;
   color: var(--text-dim);
-  letter-spacing: 0.2em;
-  margin-bottom: 22px;
-  text-transform: uppercase;
+  margin-bottom: 20px;
+  line-height: 1.5;
 }
 
-.field {
-  margin-bottom: 14px;
-  position: relative;
-}
+.field { margin-bottom: 14px; }
 
 .field label {
   display: block;
-  font-family: var(--font-mono);
-  font-size: 10px;
-  color: var(--text-dim);
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--gold);
   margin-bottom: 6px;
 }
 
+/* 16px ou mais: o iPhone não amplia a página ao tocar no campo */
 .field input {
   width: 100%;
-  background: rgba(245,192,48,0.04);
+  min-height: 48px;
+  background: rgba(245,192,48,0.05);
   border: 1px solid var(--glass-border);
-  border-radius: 8px;
-  padding: 11px 14px;
-  font-family: var(--font-mono);
-  font-size: 13px;
+  border-radius: 10px;
+  padding: 12px 14px;
+  font-family: var(--font-body);
+  font-size: 16px;
   color: var(--gold);
   outline: none;
-  transition: border-color 0.3s, box-shadow 0.3s;
+  user-select: text;
+  -webkit-user-select: text;
   -webkit-text-fill-color: var(--gold);
 }
 
-.field input::placeholder {
-  color: rgba(245,192,48,0.25);
-}
+.field input::placeholder { color: rgba(245,220,140,0.45); }
 
 .field input:focus {
   border-color: var(--glass-border-active);
-  box-shadow: 0 0 0 3px rgba(245,192,48,0.07), inset 0 0 14px rgba(245,192,48,0.04);
+  box-shadow: 0 0 0 3px rgba(245,192,48,0.12);
 }
 
 .field input:-webkit-autofill,
@@ -321,128 +184,88 @@ html, body {
   caret-color: var(--gold);
 }
 
+.hint {
+  font-size: 14px;
+  color: var(--text-dim);
+  margin-top: 6px;
+  line-height: 1.4;
+}
+
 .btn-primary {
   width: 100%;
-  margin-top: 6px;
+  min-height: 52px;
+  margin-top: 8px;
   padding: 13px;
-  font-family: var(--font-title);
-  font-size: 18px;
-  letter-spacing: 0.15em;
+  font-family: var(--font-body);
+  font-size: 17px;
+  font-weight: 600;
   color: var(--void);
   background: linear-gradient(135deg, #F5C030, #E8A800);
   border: none;
-  border-radius: 8px;
+  border-radius: 10px;
   cursor: pointer;
-  position: relative;
-  overflow: hidden;
   transition: transform 0.15s, box-shadow 0.3s;
-  box-shadow: 0 0 20px rgba(245,192,48,0.3);
+  box-shadow: 0 0 20px rgba(245,192,48,0.25);
 }
 
-.btn-primary::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(135deg, rgba(255,255,255,0.18), transparent);
-  opacity: 0;
-  transition: opacity 0.3s;
-}
-
-.btn-primary:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 0 34px rgba(245,192,48,0.5);
-}
-
-.btn-primary:hover::before { opacity: 1; }
-.btn-primary:active { transform: translateY(0); }
-.btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn-primary:active { transform: translateY(1px); }
+.btn-primary:disabled { opacity: 0.55; cursor: not-allowed; }
 
 .btn-switch {
   width: 100%;
-  margin-top: 16px;
+  min-height: 48px;
+  margin-top: 14px;
   padding: 10px;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: 0.15em;
-  color: var(--text-dim);
+  font-family: var(--font-body);
+  font-size: 16px;
+  color: var(--gold);
   background: transparent;
   border: 1px solid var(--glass-border);
-  border-radius: 8px;
+  border-radius: 10px;
   cursor: pointer;
-  transition: color 0.3s, border-color 0.3s;
 }
 
-.btn-switch:hover {
-  color: var(--gold);
-  border-color: var(--glass-border-active);
-}
-
-.btn-switch span { color: var(--plasma); }
+.btn-switch span { color: var(--plasma); font-weight: 600; }
 
 .msg {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: 0.08em;
-  padding: 8px 12px;
-  border-radius: 6px;
+  font-size: 15px;
+  line-height: 1.5;
+  padding: 10px 12px;
+  border-radius: 8px;
   margin-top: 12px;
   display: none;
 }
 
-.msg.error {
-  color: var(--plasma);
-  background: rgba(232,64,122,0.08);
-  border: 1px solid rgba(232,64,122,0.25);
-  display: block;
+.msg.error { color: #ffb3c9; background: rgba(232,64,122,0.1); border: 1px solid rgba(232,64,122,0.3); display: block; }
+.msg.success { color: var(--ok); background: rgba(114,255,160,0.08); border: 1px solid rgba(114,255,160,0.3); display: block; }
+.msg.loading { color: #bcdcff; background: rgba(79,163,255,0.08); border: 1px solid rgba(79,163,255,0.3); display: block; }
+
+#status-line {
+  font-size: 14px;
+  color: var(--text-dim);
+  text-align: center;
 }
 
-.msg.success {
-  color: #72ffa0;
-  background: rgba(114,255,160,0.06);
-  border: 1px solid rgba(114,255,160,0.25);
-  display: block;
-}
+#status-line span { font-weight: 600; }
 
-.msg.loading {
-  color: var(--matrix);
-  background: rgba(79,163,255,0.06);
-  border: 1px solid rgba(79,163,255,0.2);
-  display: block;
-}
-
+/* Barra de rodapé: só no computador, para não tapar os botões */
 #typewriter-bar {
   position: fixed;
   bottom: 0;
   left: 0;
   right: 0;
-  height: 32px;
+  min-height: 34px;
   background: rgba(7,7,10,0.92);
   border-top: 1px solid var(--glass-border);
   display: flex;
   align-items: center;
   padding: 0 16px;
   z-index: 20;
-}
-
-#typewriter-bar span {
-  font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 14px;
   color: var(--text-dim);
-  letter-spacing: 0.08em;
 }
 
-#tw-prefix {
-  color: var(--matrix);
-  margin-right: 8px;
-  flex-shrink: 0;
-}
-
-#tw-text {
-  flex: 1;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
+#tw-text { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 
 #tw-cursor {
   display: inline-block;
@@ -450,40 +273,25 @@ html, body {
   height: 12px;
   background: var(--gold);
   animation: blink 1s step-end infinite;
-  vertical-align: middle;
   margin-left: 2px;
-  flex-shrink: 0;
 }
 
-@keyframes blink {
-  0%,100% { opacity: 1; }
-  50% { opacity: 0; }
-}
+@keyframes blink { 50% { opacity: 0; } }
 
 @media (max-width: 480px) {
-  #app {
-    min-height: 100vh;
-    height: auto;
-    padding: 86px 14px 54px;
-    gap: 18px;
-  }
-
+  #app { padding: 28px 14px 40px; gap: 16px; }
   .console { padding: 22px 18px 18px; }
-  .sigil.tr, .sigil.br { display: none; }
-  .sigil { font-size: 9px; }
-  #eye-container { transform: scale(.88); margin: -6px 0; }
+  #eye-container { transform: scale(0.8); margin: -10px 0; }
+  #typewriter-bar { display: none; }
 }
 
 @media (max-height: 760px) {
-  #app {
-    min-height: 100vh;
-    height: auto;
-    padding-top: 74px;
-    padding-bottom: 48px;
-    gap: 16px;
-  }
+  #app { padding-top: 24px; padding-bottom: 40px; gap: 14px; }
+  #eye-container { transform: scale(0.8); margin: -10px 0; }
+}
 
-  #eye-container { transform: scale(.82); margin: -8px 0; }
+@media (prefers-reduced-motion: reduce) {
+  .ring, #eye-core, #header h1, #tw-cursor { animation: none !important; }
 }
 </style>
 </head>
@@ -491,117 +299,101 @@ html, body {
 
 <canvas id="neural-canvas"></canvas>
 
-<div class="sigil tl">
-  VAGALUME90 CORE<br>
-  PORTAL: <span>VG90</span><br>
-  SETOR: <span>ALFA-PRIME</span><br>
-  PROTOCOLO: <span>IDENTIDADE CENTRAL</span>
-</div>
-
-<div class="sigil tr">
-  ZONA: <span>ANGOLA</span><br>
-  REDE: <span>VG90 </span><br>
-  API: <span id="api-status">A VERIFICAR</span><br>
-  LATÊNCIA: <span id="latency">—</span> ms
-</div>
-
-<div class="sigil bl">
-  IDENTIDADE<br>
-  <span>ACESSO CENTRAL</span><br>
-  Ubuntu: Sou porque somos
-</div>
-
-<div class="sigil br">
-  MÓDULOS VG90<br>
-  <span>EM EVOLUÇÃO</span><br>
-  Mercado · Academia · IA
-</div>
-
 <div id="app">
   <div id="header">
     <h1>VAGALUME90</h1>
-    <p>Ecossistema Digital · Identidade Central</p>
+    <p>Ecossistema digital · Acesso à tua conta</p>
   </div>
 
-  <div id="eye-container">
+  <div id="eye-container" aria-hidden="true">
     <div class="ring ring-1"></div>
     <div class="ring ring-2"></div>
     <div class="ring ring-3"></div>
-    <div class="ring ring-4"></div>
     <div id="eye-core"></div>
   </div>
 
   <div id="consoles-wrapper">
-    <div class="console" id="console-login">
-      <div class="console-title">Autenticação Neural</div>
-      <div class="console-sub">// ACESSO AO NÚCLEO VG90</div>
 
-      <div class="field">
-        <label>E-mail da conta VG90</label>
-        <input type="email" id="l-username" name="email" placeholder="seu@email.com" autocomplete="username" required>
-      </div>
+    <!-- ENTRAR -->
+    <section class="console" id="console-login" aria-labelledby="login-title">
+      <h2 class="console-title" id="login-title">Entrar na tua conta</h2>
+      <p class="console-sub">Usa o e-mail e a palavra-passe que escolheste ao criar a conta.</p>
 
-      <div class="field">
-        <label>Sequência de Acesso</label>
-        <input type="password" id="l-password" name="password" placeholder="••••••••" autocomplete="current-password">
-      </div>
+      <form id="form-login" novalidate>
+        <div class="field">
+          <label for="l-username">E-mail</label>
+          <input type="email" id="l-username" name="email" placeholder="o.teu@email.com" autocomplete="username" inputmode="email" autocapitalize="none" spellcheck="false" required>
+        </div>
 
-      <button type="button" class="btn-primary" id="btn-login">SINCRONIZAR</button>
-      <div class="msg" id="login-msg"></div>
+        <div class="field">
+          <label for="l-password">Palavra-passe</label>
+          <input type="password" id="l-password" name="password" placeholder="A tua palavra-passe" autocomplete="current-password">
+        </div>
+
+        <button type="submit" class="btn-primary" id="btn-login">Entrar</button>
+      </form>
+
+      <div class="msg" id="login-msg" role="status" aria-live="polite"></div>
 
       <button type="button" class="btn-switch" id="go-register">
-        SEM IDENTIDADE? → <span>MANIFESTAR EXISTÊNCIA</span>
+        Ainda não tens conta? <span>Criar conta</span>
       </button>
-    </div>
+    </section>
 
-    <div class="console hidden" id="console-register">
-      <div class="console-title">Manifestação Quântica</div>
-      <div class="console-sub">// CRIAR IDENTIDADE NO NEXO</div>
+    <!-- CRIAR CONTA -->
+    <section class="console hidden" id="console-register" aria-labelledby="register-title">
+      <h2 class="console-title" id="register-title">Criar a tua conta</h2>
+      <p class="console-sub">Leva menos de um minuto. Usa os teus dados reais.</p>
 
-      <div class="field">
-        <label>Nome completo</label>
-        <input type="text" id="r-username" name="nome" placeholder="O teu nome" autocomplete="name" maxlength="80" required>
-      </div>
+      <form id="form-register" novalidate>
+        <div class="field">
+          <label for="r-username">Nome completo</label>
+          <input type="text" id="r-username" name="nome" placeholder="Como te chamas" autocomplete="name" maxlength="80" required>
+        </div>
 
-      <div class="field">
-        <label>Telefone</label>
-        <input type="tel" id="r-phone" name="telefone" placeholder="+244 9XX XXX XXX" autocomplete="tel" required>
-      </div>
+        <div class="field">
+          <label for="r-phone">Telefone</label>
+          <input type="tel" id="r-phone" name="telefone" placeholder="+244 9XX XXX XXX" autocomplete="tel" inputmode="tel" required>
+        </div>
 
-      <div class="field">
-        <label>E-mail</label>
-        <input type="email" id="r-email" name="email" placeholder="email@dominio.com" autocomplete="email" required>
-      </div>
+        <div class="field">
+          <label for="r-email">E-mail</label>
+          <input type="email" id="r-email" name="email" placeholder="o.teu@email.com" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" required>
+        </div>
 
-      <div class="field">
-        <label>Palavra-passe (mínimo 8 caracteres)</label>
-        <input type="password" id="r-password" name="password" placeholder="Pelo menos 8 caracteres" autocomplete="new-password" minlength="8" required>
-      </div>
+        <div class="field">
+          <label for="r-password">Palavra-passe</label>
+          <input type="password" id="r-password" name="password" placeholder="Pelo menos 8 caracteres" autocomplete="new-password" minlength="8" required>
+          <p class="hint">Pelo menos 8 caracteres. Não a partilhes com ninguém.</p>
+        </div>
 
-      <button type="button" class="btn-primary" id="btn-register">MANIFESTAR</button>
-      <div class="msg" id="register-msg"></div>
+        <button type="submit" class="btn-primary" id="btn-register">Criar conta</button>
+      </form>
+
+      <div class="msg" id="register-msg" role="status" aria-live="polite"></div>
 
       <button type="button" class="btn-switch" id="go-login">
-        JÁ EXISTE? → <span>AUTENTICAR CONSCIÊNCIA</span>
+        Já tens conta? <span>Entrar</span>
       </button>
-    </div>
+    </section>
+
   </div>
+
+  <p id="status-line">Serviço: <span id="api-status">a verificar</span> · <span id="latency">—</span></p>
 </div>
 
-<div id="typewriter-bar">
-  <span id="tw-prefix">VG90://</span>
-  <span id="tw-text"></span>
-  <span id="tw-cursor"></span>
+<div id="typewriter-bar" aria-hidden="true">
+  <span id="tw-text"></span><span id="tw-cursor"></span>
 </div>
 
 <script>
-/* Animação de partículas */
-(function() {
+/* Fundo com partículas (decorativo) */
+(function () {
   const canvas = document.getElementById('neural-canvas');
   const ctx = canvas.getContext('2d');
   let W, H;
   const mouse = { x: -999, y: -999 };
-  const N = 80;
+  const N = 60;
   const MAX_DIST = 130;
   const particles = [];
 
@@ -614,10 +406,10 @@ html, body {
     return {
       x: Math.random() * W,
       y: Math.random() * H,
-      vx: (Math.random() - 0.5) * 0.35,
-      vy: (Math.random() - 0.5) * 0.35,
-      r: Math.random() * 1.8 + 0.5,
-      alpha: Math.random() * 0.5 + 0.3,
+      vx: (Math.random() - 0.5) * 0.3,
+      vy: (Math.random() - 0.5) * 0.3,
+      r: Math.random() * 1.6 + 0.5,
+      alpha: Math.random() * 0.4 + 0.25,
       hue: Math.random() < 0.6 ? 'gold' : (Math.random() < 0.5 ? 'plasma' : 'matrix')
     };
   }
@@ -632,11 +424,7 @@ html, body {
   for (let i = 0; i < N; i++) particles.push(makeParticle());
 
   window.addEventListener('resize', resize);
-  window.addEventListener('mousemove', e => {
-    mouse.x = e.clientX;
-    mouse.y = e.clientY;
-  });
-
+  window.addEventListener('mousemove', e => { mouse.x = e.clientX; mouse.y = e.clientY; });
   window.addEventListener('touchmove', e => {
     if (!e.touches.length) return;
     mouse.x = e.touches[0].clientX;
@@ -648,25 +436,13 @@ html, body {
 
     for (let i = 0; i < N; i++) {
       const a = particles[i];
-      const dxMouse = mouse.x - a.x;
-      const dyMouse = mouse.y - a.y;
-      const distanceMouse = Math.sqrt(dxMouse * dxMouse + dyMouse * dyMouse);
-
-      if (distanceMouse < 100) {
-        a.vx += dxMouse * 0.0002;
-        a.vy += dyMouse * 0.0002;
-      }
-
       for (let j = i + 1; j < N; j++) {
         const b = particles[j];
-        const dx = b.x - a.x;
-        const dy = b.y - a.y;
+        const dx = b.x - a.x, dy = b.y - a.y;
         const d = Math.sqrt(dx * dx + dy * dy);
-
         if (d < MAX_DIST) {
-          const opacity = (1 - d / MAX_DIST) * 0.18;
           ctx.beginPath();
-          ctx.strokeStyle = `rgba(245,192,48,${opacity})`;
+          ctx.strokeStyle = `rgba(245,192,48,${(1 - d / MAX_DIST) * 0.15})`;
           ctx.lineWidth = 0.5;
           ctx.moveTo(a.x, a.y);
           ctx.lineTo(b.x, b.y);
@@ -681,23 +457,8 @@ html, body {
       ctx.fillStyle = colorOf(p);
       ctx.fill();
 
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, p.r * 2.5, 0, Math.PI * 2);
-      const gradient = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * 2.5);
-      gradient.addColorStop(0, colorOf(p));
-      gradient.addColorStop(1, 'transparent');
-      ctx.fillStyle = gradient;
-      ctx.fill();
-
       p.x += p.vx;
       p.y += p.vy;
-
-      const speed = Math.sqrt(p.vx * p.vx + p.vy * p.vy);
-      if (speed > 0.8) {
-        p.vx *= 0.98;
-        p.vy *= 0.98;
-      }
-
       if (p.x < 0) p.x = W;
       if (p.x > W) p.x = 0;
       if (p.y < 0) p.y = H;
@@ -710,36 +471,32 @@ html, body {
   draw();
 })();
 
-/* Verificação real da API */
-(function() {
+/* Estado do serviço */
+(function () {
   const API_BASE = 'https://vagalume90api.onrender.com';
   const statusEl = document.getElementById('api-status');
   const latencyEl = document.getElementById('latency');
 
   async function checkApi() {
     const startedAt = performance.now();
-
     try {
       const response = await fetch(`${API_BASE}/health`, {
         method: 'GET',
         headers: { 'Accept': 'application/json' },
         cache: 'no-store'
       });
-
-      const data = await response.json().catch(() => ({}));
-      latencyEl.textContent = Math.round(performance.now() - startedAt);
-
+      latencyEl.textContent = Math.round(performance.now() - startedAt) + ' ms';
       if (response.ok) {
-        statusEl.textContent = 'ONLINE';
+        statusEl.textContent = 'disponível';
         statusEl.style.color = '#72ffa0';
       } else {
-        statusEl.textContent = 'INDISPONÍVEL';
-        statusEl.style.color = '#E8407A';
+        statusEl.textContent = 'indisponível de momento';
+        statusEl.style.color = '#ffb3c9';
       }
     } catch (_) {
-      statusEl.textContent = 'SEM LIGAÇÃO';
-      statusEl.style.color = '#E8407A';
-      latencyEl.textContent = '—';
+      statusEl.textContent = 'sem ligação';
+      statusEl.style.color = '#ffb3c9';
+      latencyEl.textContent = '';
     }
   }
 
@@ -747,59 +504,36 @@ html, body {
   setInterval(checkApi, 30000);
 })();
 
-/* Mensagens animadas */
-(function() {
+/* Mensagens da barra inferior (só no computador) */
+(function () {
   const lines = [
-    'VAGALUME90 — tecnologia construída para resolver problemas reais.',
-    'A verificar a ligação ao Core central do ecossistema VG90...',
-    'A tua identidade central será usada pelos módulos compatíveis.',
-    'Mercado, Academia e IA: módulos em evolução progressiva.',
+    'Bem-vindo ao VAGALUME90, um ecossistema para aprender, criar e crescer.',
+    'Se o serviço demorar a responder, espera alguns segundos: está a acordar.',
     'Protege a tua palavra-passe e nunca a partilhes com ninguém.',
-    'Ubuntu: Sou porque somos. Bem-vindo ao VAGALUME90.',
-    'Cria a tua conta com nome, telefone, e-mail e palavra-passe.',
-    'A autenticação é processada pelo serviço central VG90.',
-    'Oi, não temas mudar o mundo.'
+    'Com a tua conta podes usar a Academia, o Persy e os módulos do ecossistema.',
+    'Ubuntu: sou porque somos.'
   ];
 
   const el = document.getElementById('tw-text');
-  let lineIndex = 0;
-  let charIndex = 0;
-  let deleting = false;
-  let wait = 0;
+  let lineIndex = 0, charIndex = 0, deleting = false, wait = 0;
 
   function tick() {
-    if (wait > 0) {
-      wait--;
-      setTimeout(tick, 50);
-      return;
-    }
-
+    if (wait > 0) { wait--; setTimeout(tick, 50); return; }
     const line = lines[lineIndex];
 
     if (!deleting) {
       el.textContent = line.slice(0, charIndex + 1);
       charIndex++;
-
-      if (charIndex >= line.length) {
-        deleting = true;
-        wait = 60;
-        setTimeout(tick, 50);
-        return;
-      }
-
-      setTimeout(tick, 38);
+      if (charIndex >= line.length) { deleting = true; wait = 60; }
+      setTimeout(tick, 40);
     } else {
       el.textContent = line.slice(0, charIndex - 1);
       charIndex--;
-
       if (charIndex <= 0) {
         deleting = false;
         lineIndex = (lineIndex + 1) % lines.length;
         wait = 15;
-        setTimeout(tick, 50);
-        return;
       }
-
       setTimeout(tick, 18);
     }
   }
@@ -807,7 +541,7 @@ html, body {
   tick();
 })();
 
-/* Alternar login e registo */
+/* Alternar entre entrar e criar conta */
 const cLogin = document.getElementById('console-login');
 const cRegister = document.getElementById('console-register');
 
@@ -815,12 +549,14 @@ document.getElementById('go-register').addEventListener('click', () => {
   cLogin.classList.add('hidden');
   cRegister.classList.remove('hidden');
   clearMsg('login-msg');
+  document.getElementById('r-username').focus();
 });
 
 document.getElementById('go-login').addEventListener('click', () => {
   cRegister.classList.add('hidden');
   cLogin.classList.remove('hidden');
   clearMsg('register-msg');
+  document.getElementById('l-username').focus();
 });
 
 function showMsg(id, text, type) {
@@ -835,58 +571,49 @@ function clearMsg(id) {
   el.className = 'msg';
 }
 
-/* Integração com o VAGALUME90 Core */
+/* Ligação ao serviço central */
 const VG90_API = 'https://vagalume90api.onrender.com';
 
 async function readApiResponse(response) {
   const data = await response.json().catch(() => ({}));
-
   if (!response.ok || data.success === false) {
-    throw new Error(
-      data.error ||
-      data.message ||
-      `O servidor respondeu com o código ${response.status}.`
-    );
+    throw new Error(data.error || data.message || `O servidor respondeu com o código ${response.status}.`);
   }
-
   return data;
 }
 
 function setButtonLoading(button, loading, normalText) {
   button.disabled = loading;
-  button.textContent = loading ? 'A PROCESSAR...' : normalText;
+  button.textContent = loading ? 'A confirmar...' : normalText;
 }
 
 function messageFromError(error) {
   if (error instanceof TypeError) {
-    return 'Não foi possível contactar o Core. Verifica a ligação e a configuração CORS do portal.';
+    return 'Não foi possível ligar ao servidor. Verifica a ligação à internet e tenta de novo.';
   }
-
-  return error.message || 'Ocorreu um erro inesperado. Tenta novamente.';
+  return error.message || 'Aconteceu um erro inesperado. Tenta de novo.';
 }
 
-/* Login */
-document.getElementById('btn-login').addEventListener('click', async () => {
+/* Entrar */
+document.getElementById('form-login').addEventListener('submit', async (event) => {
+  event.preventDefault();
   const email = document.getElementById('l-username').value.trim();
   const password = document.getElementById('l-password').value;
   const btn = document.getElementById('btn-login');
 
   if (!email || !password) {
-    showMsg('login-msg', 'Preenche o e-mail e a palavra-passe.', 'error');
+    showMsg('login-msg', 'Escreve o e-mail e a palavra-passe para entrar.', 'error');
     return;
   }
 
-  setButtonLoading(btn, true, 'SINCRONIZAR');
-  showMsg('login-msg', 'A autenticar a conta no Core VG90...', 'loading');
+  setButtonLoading(btn, true, 'Entrar');
+  showMsg('login-msg', 'A confirmar os teus dados...', 'loading');
 
   try {
     const loginResponse = await fetch(`${VG90_API}/api/auth/login`, {
       method: 'POST',
       credentials: 'include',
-      headers: {
-        'Content-Type': 'application/json',
-        'Accept': 'application/json'
-      },
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
       body: JSON.stringify({ email, password })
     });
 
@@ -901,37 +628,28 @@ document.getElementById('btn-login').addEventListener('click', async () => {
 
     const sessionData = await sessionResponse.json().catch(() => ({}));
 
-    if (
-      !sessionResponse.ok ||
-      sessionData.authenticated === false ||
-      sessionData.success === false
-    ) {
+    if (!sessionResponse.ok || sessionData.authenticated === false || sessionData.success === false) {
       throw new Error(
-        sessionData.error ||
-        sessionData.message ||
-        'O login foi recebido, mas a sessão não foi confirmada. Verifica CORS e cookies no Core.'
+        'Entraste, mas não conseguimos manter a sessão. Tenta de novo. ' +
+        'Se continuar, abre o site num navegador normal, fora do modo privado.'
       );
     }
 
     const user = sessionData.identity || loginData.identity || {};
     const displayName = user.nome || user.name || user.username || email;
 
-    showMsg(
-      'login-msg',
-      `Sessão confirmada. Bem-vindo, ${displayName}. A autenticação VG90 está ativa.`,
-      'success'
-    );
-
-    btn.textContent = 'SESSÃO ATIVA';
+    showMsg('login-msg', `Bem-vindo, ${displayName}. A redirecionar...`, 'success');
+    btn.textContent = 'Entrado';
     window.location.assign('/painel');
   } catch (error) {
-    showMsg('login-msg', `Falha no acesso: ${messageFromError(error)}`, 'error');
-    setButtonLoading(btn, false, 'SINCRONIZAR');
+    showMsg('login-msg', messageFromError(error), 'error');
+    setButtonLoading(btn, false, 'Entrar');
   }
 });
 
-/* Registo */
-document.getElementById('btn-register').addEventListener('click', async () => {
+/* Criar conta */
+document.getElementById('form-register').addEventListener('submit', async (event) => {
+  event.preventDefault();
   const nome = document.getElementById('r-username').value.trim();
   const telefone = document.getElementById('r-phone').value.trim();
   const email = document.getElementById('r-email').value.trim();
@@ -944,31 +662,24 @@ document.getElementById('btn-register').addEventListener('click', async () => {
   }
 
   if (password.length < 8) {
-    showMsg('register-msg', 'A palavra-passe deve ter pelo menos 8 caracteres.', 'error');
+    showMsg('register-msg', 'A palavra-passe precisa de pelo menos 8 caracteres.', 'error');
     return;
   }
 
-  setButtonLoading(btn, true, 'MANIFESTAR');
-  showMsg('register-msg', 'A criar a identidade no Core VG90...', 'loading');
+  setButtonLoading(btn, true, 'Criar conta');
+  showMsg('register-msg', 'A criar a tua conta...', 'loading');
 
   try {
     const response = await fetch(`${VG90_API}/api/auth/register`, {
       method: 'POST',
       credentials: 'include',
-      headers: {
-        'Content-Type': 'application/json',
-        'Accept': 'application/json'
-      },
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
       body: JSON.stringify({ nome, telefone, email, password })
     });
 
     const data = await readApiResponse(response);
 
-    showMsg(
-      'register-msg',
-      data.message || 'Conta criada com sucesso. Agora entra com o teu e-mail e palavra-passe.',
-      'success'
-    );
+    showMsg('register-msg', data.message || 'Conta criada. Agora entra com o teu e-mail e palavra-passe.', 'success');
 
     setTimeout(() => {
       cRegister.classList.add('hidden');
@@ -979,34 +690,11 @@ document.getElementById('btn-register').addEventListener('click', async () => {
       document.getElementById('l-password').focus();
     }, 1400);
   } catch (error) {
-    showMsg(
-      'register-msg',
-      `Não foi possível criar a conta: ${messageFromError(error)}`,
-      'error'
-    );
+    showMsg('register-msg', `Não foi possível criar a conta. ${messageFromError(error)}`, 'error');
   } finally {
-    setButtonLoading(btn, false, 'MANIFESTAR');
+    setButtonLoading(btn, false, 'Criar conta');
   }
-});
-
-/* Enter envia os dados */
-['l-username', 'l-password'].forEach(id => {
-  document.getElementById(id).addEventListener('keydown', event => {
-    if (event.key === 'Enter') {
-      document.getElementById('btn-login').click();
-    }
-  });
-});
-
-['r-username', 'r-phone', 'r-email', 'r-password'].forEach(id => {
-  document.getElementById(id).addEventListener('keydown', event => {
-    if (event.key === 'Enter') {
-      document.getElementById('btn-register').click();
-    }
-  });
 });
 </script>
 </body>
 </html>
-
-
