@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VAGALUME90 — A Matrix</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=JetBrains+Mono:wght@300;400;700&family=Outfit:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+:root { --void:#07070A; --gold:#F5C030; --matrix:#4FA3FF; --plasma:#E8407A; --glass-bg:rgba(79,163,255,.04); --glass-border:rgba(79,163,255,.2); --font-title:'Bebas Neue',sans-serif; --font-mono:'JetBrains Mono',monospace; }
+* { box-sizing:border-box; margin:0; padding:0; }
+body { background:var(--void); color:#FFF; font-family:'Outfit',sans-serif; min-height:100vh; padding-bottom:100px; }
+.matrix-grid { position:fixed; inset:0; background:linear-gradient(rgba(79,163,255,.01) 1px,transparent 1px),linear-gradient(90deg,rgba(79,163,255,.01) 1px,transparent 1px); background-size:30px 30px; pointer-events:none; z-index:0; }
+header { padding:30px 20px; text-align:center; border-bottom:1px solid rgba(79,163,255,.1); position:relative; z-index:1; }
+header h1 { font-family:var(--font-title); font-size:3rem; letter-spacing:6px; color:var(--matrix); }
+header p { font-family:var(--font-mono); font-size:.75rem; color:rgba(255,255,255,.4); letter-spacing:4px; }
+.main-container { max-width:900px; margin:30px auto; padding:0 20px; position:relative; z-index:1; }
+.welcome-box,.panel { background:var(--glass-bg); border:1px solid var(--glass-border); border-radius:16px; padding:25px; backdrop-filter:blur(18px); margin-bottom:25px; }
+.welcome-title { font-family:var(--font-title); font-size:1.8rem; color:var(--gold); }
+.status-badge { display:inline-block; font-family:var(--font-mono); font-size:.65rem; background:rgba(79,163,255,.1); border:1px solid var(--matrix); color:var(--matrix); padding:4px 10px; border-radius:4px; margin-top:5px; }
+.panel-title { font-family:var(--font-title); font-size:1.4rem; color:var(--matrix); margin-bottom:15px; }
+.ai-response-box { background:rgba(0,0,0,.5); border:1px solid rgba(255,255,255,.05); border-radius:8px; padding:15px; min-height:120px; max-height:250px; overflow-y:auto; font-family:var(--font-mono); font-size:.85rem; color:rgba(255,255,255,.85); margin-bottom:15px; line-height:1.6; white-space:pre-wrap; }
+.input-group { display:flex; gap:10px; }
+input,textarea,select { width:100%; background:rgba(245,192,48,.03); border:1px solid var(--glass-border); border-radius:8px; padding:12px; font-family:var(--font-mono); color:#fff; outline:none; font-size:.9rem; margin-top:6px; }
+textarea { min-height:90px; resize:vertical; }
+label { display:block; color:rgba(255,255,255,.65); font-size:.85rem; margin-bottom:12px; }
+button { background:var(--matrix); border:none; color:var(--void); font-family:var(--font-title); font-size:1.05rem; padding:10px 18px; border-radius:8px; cursor:pointer; letter-spacing:1px; }
+button:hover { filter:brightness(1.12); }
+button.secondary { background:transparent; color:var(--matrix); border:1px solid var(--matrix); }
+.feedback { font-family:var(--font-mono); font-size:.8rem; margin-top:12px; min-height:20px; }
+.project-list { display:grid; gap:12px; margin-top:18px; }
+.project-card { border:1px solid rgba(255,255,255,.1); border-radius:10px; padding:15px; background:rgba(0,0,0,.25); }
+.project-card h3 { color:var(--gold); margin-bottom:6px; }
+.project-card p { color:rgba(255,255,255,.7); margin-bottom:8px; }
+.project-meta { font-family:var(--font-mono); font-size:.7rem; color:var(--matrix); }
+nav { position:fixed; bottom:24px; left:50%; transform:translateX(-50%); background:rgba(7,7,10,.92); border:1px solid rgba(245,192,48,.2); padding:12px 28px; border-radius:30px; display:flex; gap:24px; z-index:100; }
+nav a { color:rgba(255,255,255,.5); text-decoration:none; font-family:var(--font-mono); font-size:.8rem; letter-spacing:2px; text-transform:uppercase; }
+nav a.active { color:var(--gold); }
+@media (max-width:600px) { header h1 { font-size:2.3rem; } .input-group { flex-direction:column; } nav { width:calc(100% - 30px); justify-content:space-around; gap:8px; padding:12px 10px; } nav a { font-size:.65rem; } }
+</style>
+</head>
+<body>
+<div class="matrix-grid"></div>
+<header>
+  <h1>A MATRIX</h1>
+  <p>// SUBSTRATO CENTRAL DA INTELIGÊNCIA</p>
+  <div id="session-bar" style="margin-top:12px;font-family:var(--font-mono);font-size:.75rem"></div>
+</header>
+<div class="main-container">
+  <div class="welcome-box">
+    <div class="welcome-title">NEXO NEURAL CONECTADO</div>
+    <div class="status-badge">Operador: {{ session.get('username', 'Desconhecido') }} [{{ rank }}]</div>
+  </div>
+
+  <section class="panel">
+    <div class="panel-title">🧠 Oráculo Gemini VG90</div>
+    <div class="ai-response-box" id="ai-response">// Aguardando diretrizes do operador... Insira o seu comando abaixo.</div>
+    <div class="input-group">
+      <input type="text" id="ai-prompt" placeholder="Ex: Gere um script de vendas de 30 segundos...">
+      <button type="button" id="ai-send-btn">PROCESSAR</button>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-title">◆ Projetos da Matrix</div>
+    <form id="project-form">
+      <label>Nome do projeto
+        <input type="text" id="project-name" maxlength="100" required placeholder="Ex: Minha aplicação">
+      </label>
+      <label>Descrição
+        <textarea id="project-description" maxlength="200" placeholder="O que estás a construir?"></textarea>
+      </label>
+      <label>Visibilidade
+        <select id="project-visibility">
+          <option value="privado">Privado</option>
+          <option value="publico">Público</option>
+        </select>
+      </label>
+      <button type="submit">CRIAR PROJETO</button>
+      <div class="feedback" id="project-feedback"></div>
+    </form>
+    <div class="input-group" style="margin-top:18px;align-items:end;">
+      <label style="flex:2;margin:0;">Pesquisar
+        <input type="search" id="project-search" placeholder="Nome ou descrição do projeto...">
+      </label>
+      <label style="flex:1;margin:0;">Visibilidade
+        <select id="project-visibility-filter">
+          <option value="todos">Todas</option>
+          <option value="publico">Públicos</option>
+          <option value="privado">Privados</option>
+        </select>
+      </label>
+      <button type="button" class="secondary" id="clear-project-filters">LIMPAR</button>
+    </div>
+    <div class="project-list" id="project-list"><p class="project-meta">A carregar projetos...</p></div><h3 style="margin-top:22px;color:var(--gold)">Projetos apagados</h3><div class="project-list" id="deleted-project-list"><p class="project-meta">A carregar...</p></div>
+    <article class="project-card" id="project-detail" hidden></article>
+    <article class="project-card" id="file-panel" hidden>
+      <h3>Repositório do projeto</h3>
+      <button type="button" id="create-repository">CRIAR REPOSITÓRIO GIT</button>
+      <div class="feedback" id="repository-feedback"></div>
+      <h3>Ficheiros do projeto</h3>
+      <button type="button" class="secondary" id="initialize-files">CRIAR FICHEIROS INICIAIS</button>
+      <div class="feedback" id="initial-files-feedback"></div>
+      <form id="file-form">
+        <label>Nome do ficheiro
+          <input type="text" id="file-name" maxlength="120" required placeholder="Ex: README.md">
+        </label>
+        <label>Conteúdo
+          <textarea id="file-content" maxlength="100000" required placeholder="Escreve aqui o código ou texto..."></textarea>
+        </label>
+        <label>Mensagem do commit
+        <input type="text" id="commit-message" maxlength="160" placeholder="Ex: Adiciona validação do formulário">
+      </label>
+      <button type="submit" id="file-submit">GUARDAR FICHEIRO</button>
+        <button type="button" class="secondary" id="cancel-edit" hidden>CANCELAR EDIÇÃO</button>
+        <div class="feedback" id="file-feedback"></div>
+      </form>
+      <div class="project-list" id="file-list"></div>
+      <h3>Histórico Git</h3>
+      <div class="project-list" id="commit-list"><p class="project-meta">Ainda sem commits.</p></div><button type="button" class="secondary" id="load-more-commits" hidden>CARREGAR MAIS COMMITS</button><article class="project-card" id="commit-detail" hidden></article>
+    </article>
+  </section>
+</div>
+<nav>
+  <a href="/mundo/matrix" class="active">Matrix</a>
+  <a href="/mundo/mercado">Mercado</a>
+  <a href="/mundo/ruas">Ruas</a>
+</nav>
+<script>
+const aiResponse = document.getElementById('ai-response');
+const sessionBar = document.getElementById('session-bar');
+const projectList = document.getElementById('project-list');
+const projectFeedback = document.getElementById('project-feedback');
+const projectSearch = document.getElementById('project-search');
+const projectVisibilityFilter = document.getElementById('project-visibility-filter');
+const deletedProjectList = document.getElementById('deleted-project-list');
+const filePanel = document.getElementById('file-panel');
+const fileList = document.getElementById('file-list');
+const fileFeedback = document.getElementById('file-feedback');
+const repositoryFeedback = document.getElementById('repository-feedback');
+const initialFilesFeedback = document.getElementById('initial-files-feedback');
+const commitList = document.getElementById('commit-list');
+const commitDetail = document.getElementById('commit-detail');
+const commitMessage = document.getElementById('commit-message');
+const detailFeedback = document.createElement('div');
+detailFeedback.className = 'feedback';
+let selectedProjectId = null;
+let editingFileId = null;
+let commitOffset = 0;
+const commitPageSize = 20;
+
+async function loadSession() {
+  const response = await fetch('/api/auth/me');
+  const data = await response.json();
+  sessionBar.replaceChildren();
+  if (data.autenticado) {
+    sessionBar.textContent = `Sessão: ${data.utilizador.nome} · `;
+    const logout = document.createElement('a');
+    logout.href = '/logout';
+    logout.textContent = 'SAIR';
+    logout.style.color = 'var(--gold)';
+    sessionBar.appendChild(logout);
+    const change = document.createElement('a');
+    change.href = '/alterar-password';
+    change.textContent = ' · ALTERAR PASSWORD';
+    change.style.color = 'var(--gold)';
+    sessionBar.appendChild(change);
+  } else {
+    sessionBar.textContent = 'Modo público · ';
+    const login = document.createElement('a');
+    login.href = '/login';
+    login.textContent = 'ENTRAR';
+    login.style.color = 'var(--gold)';
+    sessionBar.appendChild(login);
+  }
+}
+
+function showFeedback(message, isError = false) {
+  projectFeedback.textContent = message;
+  projectFeedback.style.color = isError ? '#ff7b8a' : '#7dffb2';
+}
+
+function renderProjects(projects) {
+  projectList.replaceChildren();
+  if (!projects.length) {
+    const empty = document.createElement('p');
+    empty.className = 'project-meta';
+    empty.textContent = 'Ainda não existem projetos.';
+    projectList.appendChild(empty);
+    return;
+  }
+  projects.forEach(project => {
+    const card = document.createElement('article');
+    card.className = 'project-card';
+    const title = document.createElement('h3');
+    title.textContent = project.nome;
+    const description = document.createElement('p');
+    description.textContent = project.descricao || 'Sem descrição.';
+    const meta = document.createElement('div');
+    meta.className = 'project-meta';
+    meta.textContent = `${project.visibilidade} · ${project.estado}`;
+    const detailsButton = document.createElement('button');
+    detailsButton.type = 'button';
+    detailsButton.className = 'secondary';
+    detailsButton.textContent = 'VER DETALHES';
+    detailsButton.addEventListener('click', () => viewProject(project.id));
+    card.append(title, description, meta, detailsButton);
+    if (project.visibilidade === 'publico') {
+      const shareButton = document.createElement('button');
+      shareButton.type = 'button';
+      shareButton.className = 'secondary';
+      shareButton.textContent = 'ABRIR PÁGINA PÚBLICA';
+      shareButton.addEventListener('click', () => window.open(`/mundo/matrix/projeto/${encodeURIComponent(project.id)}`, '_blank'));
+      card.appendChild(shareButton);
+    }
+    projectList.appendChild(card);
+  });
+}
+
+function beginEditFile(file) {
+  editingFileId = file.id;
+  document.getElementById('file-name').value = file.nome;
+  document.getElementById('file-content').value = file.conteudo;
+  document.getElementById('file-submit').textContent = 'ATUALIZAR FICHEIRO';
+  document.getElementById('cancel-edit').hidden = false;
+  fileFeedback.textContent = 'A editar ficheiro...';
+}
+
+async function deleteFile(fileId) {
+  if (!window.confirm('Queres mesmo apagar este ficheiro?')) return;
+  try {
+    const response = await fetch(`/api/matrix/projetos/${encodeURIComponent(selectedProjectId)}/ficheiros/${encodeURIComponent(fileId)}`, {method: 'DELETE'});
+    const data = await response.json();
+    if (!response.ok || !data.success) throw new Error(data.error || 'Não foi possível apagar o ficheiro.');
+    fileFeedback.textContent = 'Ficheiro apagado com sucesso.';
+    await loadFiles(selectedProjectId);
+  } catch (error) {
+    fileFeedback.textContent = error.message;
+    fileFeedback.style.color = '#ff7b8a';
+  }
+}
+
+async function loadCommits(projectId, append = false) {
+  const moreButton = document.getElementById('load-more-commits');
+  if (!append) {
+    commitOffset = 0;
+    commitList.replaceChildren();
+  }
+  try {
+    const url = `/api/matrix/projetos/${encodeURIComponent(projectId)}/commits?limite=${commitPageSize}&offset=${commitOffset}`;
+    const response = await fetch(url);
+    const data = await response.json();
+    if (!response.ok || !data.success) throw new Error(data.error || 'Ainda sem commits.');
+    if (!append && !data.commits.length) {
+      const empty = document.createElement('p');
+      empty.className = 'project-meta';
+      empty.textContent = 'Ainda sem commits.';
+      commitList.appendChild(empty);
+    }
+    data.commits.forEach(commit => {
+      const item = document.createElement('article');
+      item.className = 'project-card';
+      const title = document.createElement('h3');
+      title.textContent = `${commit.sha.slice(0, 8)} · ${commit.mensagem}`;
+      const meta = document.createElement('div');
+      meta.className = 'project-meta';
+      const date = new Date(commit.data);
+      meta.textContent = `${commit.autor} · ${Number.isNaN(date.getTime()) ? commit.data : date.toLocaleString('pt-PT')}`;
+      const details = document.createElement('button');
+      details.type = 'button';
+      details.className = 'secondary';
+      details.textContent = 'VER DETALHES';
+      details.addEventListener('click', () => loadCommitDetails(commit.sha));
+      item.append(title, meta, details);
+      commitList.appendChild(item);
+    });
+    commitOffset += data.commits.length;
+    moreButton.hidden = !data.tem_mais;
+  } catch (error) {
+    const item = document.createElement('p');
+    item.className = 'project-meta';
+    item.textContent = `Erro: ${error.message}`;
+    commitList.appendChild(item);
+    moreButton.hidden = true;
+  }
+}
+
+async function loadCommitDetails(sha) {
+  commitDetail.hidden = false;
+  commitDetail.textContent = 'A carregar detalhes do commit...';
+  try {
+    const response = await fetch(`/api/matrix/projetos/${encodeURIComponent(selectedProjectId)}/commits/${encodeURIComponent(sha)}`);
+    const data = await response.json();
+    if (!response.ok || !data.success) throw new Error(data.error || 'Não foi possível carregar o commit.');
+    const commit = data.commit;
+    commitDetail.replaceChildren();
+    const title = document.createElement('h3');
+    title.textContent = `${commit.sha.slice(0, 8)} · ${commit.mensagem}`;
+    const meta = document.createElement('div');
+    meta.className = 'project-meta';
+    meta.textContent = `${commit.autor} <${commit.email}> · ${new Date(commit.data).toLocaleString('pt-PT')}`;
+    const files = document.createElement('p');
+    files.textContent = `Ficheiros alterados: ${commit.ficheiros.length ? commit.ficheiros.map(file => `${file.status} ${file.nome}`).join(', ') : 'nenhum'}`;
+    const diff = document.createElement('pre');
+    diff.textContent = commit.diff || 'Sem diferença textual disponível.';
+    diff.style.whiteSpace = 'pre-wrap';
+    diff.style.overflowX = 'auto';
+    commitDetail.append(title, meta, files, diff);
+    commitDetail.scrollIntoView({behavior: 'smooth', block: 'nearest'});
+  } catch (error) {
+    commitDetail.textContent = `Erro: ${error.message}`;
+  }
+}
+
+async function commitFile(fileId) {
+  if (!selectedProjectId) return;
+  const message = commitMessage.value.trim();
+  if (message.length < 3) {
+    fileFeedback.textContent = 'Escreve uma mensagem de commit com pelo menos 3 caracteres.';
+    fileFeedback.style.color = '#ff7b8a';
+    commitMessage.focus();
+    return;
+  }
+  try {
+    const response = await fetch(`/api/matrix/projetos/${encodeURIComponent(selectedProjectId)}/ficheiros/${encodeURIComponent(fileId)}/commit`, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({mensagem: message})
+    });
+    const data = await response.json();
+    if (!response.ok || !data.success) throw new Error(data.error || 'Não foi possível criar o commit.');
+    fileFeedback.textContent = `Commit criado: ${data.commit.sha.slice(0, 8)} · ${data.commit.autor || 'Utilizador Matrix'}`;
+    commitMessage.value = '';
+    await loadCommits(selectedProjectId);
+  } catch (error) {
+    fileFeedback.textContent = error.message;
+    fileFeedback.style.color = '#ff7b8a';
+  }
+}
+
+async function loadRepository(projectId) {
+  try {
+    const response = await fetch(`/api/matrix/projetos/${encodeURIComponent(projectId)}/repositorio`);
+    const data = await response.json();
+    if (!response.ok || !data.success) throw new Error(data.error || 'Não foi possível consultar o repositório.');
+    const button = document.getElementById('create-repository');
+    if (data.repositorio) {
+      button.disabled = true;
+      button.textContent = `GIT ATIVO · ${data.repositorio.ramo_principal}`;
+      repositoryFeedback.textContent = 'Este projeto já tem um repositório Git local.';
+    } else {
+      button.disabled = false;
+      button.textContent = 'CRIAR REPOSITÓRIO GIT';
+      repositoryFeedback.textContent = 'Ainda não existe um repositório Git para este projeto.';
+    }
+  } catch (error) {
+    repositoryFeedback.textContent = `Erro: ${error.message}`;
+    repositoryFeedback.style.color = '#ff7b8a';
+  }
+}
+
+async function loadFiles(projectId) {
+  fileList.replaceChildren();
+  try {
+    const response = await fetch(`/api/matrix/projetos/${encodeURIComponent(projectId)}/ficheiros`);
+    const data = await response.json();
+    if (!response.ok || !data.success) throw new Error(data.error || 'Não foi possível carregar ficheiros.');
+    if (!data.ficheiros.length) {
+      const empty = document.createElement('p');
+      empty.className = 'project-meta';
+      empty.textContent = 'Ainda não existem ficheiros neste projeto.';
+      fileList.appendChild(empty);
+      return;
+    }
+    data.ficheiros.forEach(file => {
+      const card = document.createElement('article');
+      card.className = 'project-card';
+      const name = document.createElement('h3');
+      name.textContent = file.nome;
+      const content = document.createElement('pre');
+      content.textContent = file.conteudo;
+      content.style.whiteSpace = 'pre-wrap';
+      content.style.overflowX = 'auto';
+      const editButton = document.createElement('button');
+      editButton.type = 'button';
+      editButton.className = 'secondary';
+      editButton.textContent = 'EDITAR';
+      editButton.addEventListener('click', () => beginEditFile(file));
+      const deleteButton = document.createElement('button');
+      deleteButton.type = 'button';
+      deleteButton.className = 'secondary';
+      deleteButton.textContent = 'APAGAR';
+      deleteButton.addEventListener('click', () => deleteFile(file.id));
+      const commitButton = document.createElement('button');
+      commitButton.type = 'button';
+      commitButton.className = 'secondary';
+      commitButton.textContent = 'CRIAR COMMIT';
+      commitButton.addEventListener('click', () => commitFile(file.id));
+      card.append(name, content, editButton, deleteButton, commitButton);
+      fileList.appendChild(card);
+    });
+  } catch (error) {
+    const message = document.createElement('p');
+    message.className = 'project-meta';
+    message.textContent = `Erro: ${error.message}`;
+    fileList.appendChild(message);
+  }
+}
+
+async function editProject(project) {
+  const nome = window.prompt('Novo nome do projeto:', project.nome);
+  if (nome === null) return;
+  const descricao = window.prompt('Nova descrição:', project.descricao || '');
+  if (descricao === null) return;
+  try {
+    const response = await fetch(`/api/matrix/projetos/${encodeURIComponent(project.id)}`, {
+      method: 'PUT', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({nome, descricao, visibilidade: project.visibilidade})
+    });
+    const data = await response.json();
+    if (!response.ok || !data.success) throw new Error(data.error || 'Não foi possível editar o projeto.');
+    detailFeedback.textContent = data.mensagem;
+    await loadProjects();
+    await viewProject(project.id);
+  } catch (error) {
+    detailFeedback.textContent = error.message;
+    detailFeedback.style.color = '#ff7b8a';
+  }
+}
+
+async function deleteProject(projectId) {
+  if (!window.confirm('Apagar este projeto? Esta ação remove os dados da Matrix e não pode ser desfeita.')) return;
+  try {
+    const response = await fetch(`/api/matrix/projetos/${encodeURIComponent(projectId)}`, {method: 'DELETE'});
+    const data = await response.json();
+    if (!response.ok || !data.success) throw new Error(data.error || 'Não foi possível apagar o projeto.');
+    selectedProjectId = null;
+    filePanel.hidden = true;
+    document.getElementById('project-detail').hidden = true;
+    await loadProjects();
+  } catch (error) {
+    detailFeedback.textContent = error.message;
+    detailFeedback.style.color = '#ff7b8a';
+  }
+}
+
+async function viewProject(projectId) {
+  const detail = document.getElementById('project-detail');
+  selectedProjectId = projectId;
+  detail.hidden = false;
+  filePanel.hidden = false;
+  detail.textContent = 'A carregar detalhes...';
+  try {
+    const response = await fetch(`/api/matrix/projetos/${encodeURIComponent(projectId)}`);
+    const data = await response.json();
+    if (!response.ok || !data.success) throw new Error(data.error || 'Projeto não encontrado.');
+    const project = data.projeto;
+    detail.replaceChildren();
+    const title = document.createElement('h3');
+    title.textContent = project.nome;
+    const description = document.createElement('p');
+    description.textContent = project.descricao || 'Sem descrição.';
+    const meta = document.createElement('div');
+    meta.className = 'project-meta';
+    meta.textContent = `${project.visibilidade} · ${project.estado}`;
+    const editButton = document.createElement('button');
+    editButton.type = 'button';
+    editButton.className = 'secondary';
+    editButton.textContent = 'EDITAR PROJETO';
+    editButton.addEventListener('click', () => editProject(project));
+    const deleteButton = document.createElement('button');
+    deleteButton.type = 'button';
+    deleteButton.className = 'secondary';
+    deleteButton.textContent = 'APAGAR PROJETO';
+    deleteButton.addEventListener('click', () => deleteProject(project.id));
+    detail.append(title, description, meta, editButton, deleteButton, detailFeedback);
+    fileFeedback.textContent = '';
+    await loadRepository(projectId);
+    await loadFiles(projectId);
+    await loadCommits(projectId);
+  } catch (error) {
+    detail.textContent = `Erro: ${error.message}`;
+  }
+}
+
+async function loadDeletedProjects() {
+  deletedProjectList.replaceChildren();
+  try {
+    const response = await fetch('/api/matrix/projetos/apagados');
+    const data = await response.json();
+    if (!response.ok || !data.success) throw new Error(data.error || 'Não foi possível carregar projetos apagados.');
+    if (!data.projetos.length) {
+      const empty = document.createElement('p');
+      empty.className = 'project-meta';
+      empty.textContent = 'Não tens projetos apagados.';
+      deletedProjectList.appendChild(empty);
+      return;
+    }
+    data.projetos.forEach(project => {
+      const card = document.createElement('article');
+      card.className = 'project-card';
+      const title = document.createElement('h3');
+      title.textContent = project.nome;
+      const meta = document.createElement('div');
+      meta.className = 'project-meta';
+      meta.textContent = `${project.visibilidade} · apagado`;
+      const restore = document.createElement('button');
+      restore.type = 'button';
+      restore.className = 'secondary';
+      restore.textContent = 'RESTAURAR PROJETO';
+      restore.addEventListener('click', () => restoreProject(project.id));
+      card.append(title, meta, restore);
+      deletedProjectList.appendChild(card);
+    });
+  } catch (error) {
+    const message = document.createElement('p');
+    message.className = 'project-meta';
+    message.textContent = `Erro: ${error.message}`;
+    deletedProjectList.appendChild(message);
+  }
+}
+
+async function restoreProject(projectId) {
+  if (!window.confirm('Restaurar este projeto?')) return;
+  try {
+    const response = await fetch(`/api/matrix/projetos/${encodeURIComponent(projectId)}/restaurar`, {method: 'POST'});
+    const data = await response.json();
+    if (!response.ok || !data.success) throw new Error(data.error || 'Não foi possível restaurar o projeto.');
+    showFeedback(data.mensagem);
+    await loadProjects();
+    await loadDeletedProjects();
+  } catch (error) {
+    showFeedback(error.message, true);
+  }
+}
+
+async function loadProjects() {
+  try {
+    const params = new URLSearchParams();
+    const pesquisa = projectSearch.value.trim();
+    const visibilidade = projectVisibilityFilter.value;
+    if (pesquisa) params.set('q', pesquisa);
+    if (visibilidade !== 'todos') params.set('visibilidade', visibilidade);
+    const query = params.toString();
+    const response = await fetch(`/api/matrix/projetos${query ? `?${query}` : ''}`);
+    const data = await response.json();
+    if (!response.ok || !data.success) throw new Error(data.error || 'Não foi possível carregar projetos.');
+    renderProjects(data.projetos || []);
+    await loadDeletedProjects();
+  } catch (error) {
+    projectList.replaceChildren();
+    const message = document.createElement('p');
+    message.className = 'project-meta';
+    message.textContent = `Erro: ${error.message}`;
+    projectList.appendChild(message);
+  }
+}
+
+let pesquisaTimer;
+projectSearch.addEventListener('input', () => {
+  clearTimeout(pesquisaTimer);
+  pesquisaTimer = setTimeout(loadProjects, 250);
+});
+projectVisibilityFilter.addEventListener('change', loadProjects);
+document.getElementById('clear-project-filters').addEventListener('click', () => {
+  projectSearch.value = '';
+  projectVisibilityFilter.value = 'todos';
+  loadProjects();
+});
+
+document.getElementById('project-form').addEventListener('submit', async event => {
+  event.preventDefault();
+  showFeedback('A criar projeto...');
+  const payload = {
+    nome: document.getElementById('project-name').value.trim(),
+    descricao: document.getElementById('project-description').value.trim(),
+    visibilidade: document.getElementById('project-visibility').value
+  };
+  try {
+    const response = await fetch('/api/matrix/projetos', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(payload)
+    });
+    const data = await response.json();
+    if (!response.ok || !data.success) throw new Error(data.error || 'Não foi possível criar o projeto.');
+    showFeedback('Projeto criado com sucesso.');
+    event.target.reset();
+    await loadSession();
+loadProjects();
+  } catch (error) {
+    showFeedback(error.message, true);
+  }
+});
+
+document.getElementById('load-more-commits').addEventListener('click', () => {
+  if (selectedProjectId) loadCommits(selectedProjectId, true);
+});
+
+document.getElementById('initialize-files').addEventListener('click', async () => {
+  if (!selectedProjectId) return;
+  initialFilesFeedback.textContent = 'A preparar README.md e .gitignore...';
+  try {
+    const response = await fetch(`/api/matrix/projetos/${encodeURIComponent(selectedProjectId)}/inicializar`, {method: 'POST'});
+    const data = await response.json();
+    if (!response.ok || !data.success) throw new Error(data.error || 'Não foi possível preparar os ficheiros iniciais.');
+    initialFilesFeedback.textContent = data.criados.length ? `Criados: ${data.criados.join(', ')}` : 'Os ficheiros iniciais já existem.';
+    await loadFiles(selectedProjectId);
+  } catch (error) {
+    initialFilesFeedback.textContent = error.message;
+    initialFilesFeedback.style.color = '#ff7b8a';
+  }
+});
+
+document.getElementById('create-repository').addEventListener('click', async () => {
+  if (!selectedProjectId) return;
+  repositoryFeedback.textContent = 'A criar repositório Git...';
+  try {
+    const response = await fetch(`/api/matrix/projetos/${encodeURIComponent(selectedProjectId)}/repositorio`, {method: 'POST'});
+    const data = await response.json();
+    if (!response.ok || !data.success) throw new Error(data.error || 'Não foi possível criar o repositório.');
+    repositoryFeedback.textContent = 'Repositório Git criado com sucesso.';
+    await loadRepository(selectedProjectId);
+  } catch (error) {
+    repositoryFeedback.textContent = error.message;
+    repositoryFeedback.style.color = '#ff7b8a';
+  }
+});
+
+document.getElementById('cancel-edit').addEventListener('click', () => {
+  editingFileId = null;
+  document.getElementById('file-form').reset();
+  commitMessage.value = '';
+  document.getElementById('file-submit').textContent = 'GUARDAR FICHEIRO';
+  document.getElementById('cancel-edit').hidden = true;
+  fileFeedback.textContent = '';
+});
+
+document.getElementById('file-form').addEventListener('submit', async event => {
+  event.preventDefault();
+  if (!selectedProjectId) return;
+  fileFeedback.textContent = 'A guardar ficheiro...';
+  const payload = {
+    nome: document.getElementById('file-name').value.trim(),
+    conteudo: document.getElementById('file-content').value
+  };
+  try {
+    const editing = Boolean(editingFileId);
+    const endpoint = editing
+      ? `/api/matrix/projetos/${encodeURIComponent(selectedProjectId)}/ficheiros/${encodeURIComponent(editingFileId)}`
+      : `/api/matrix/projetos/${encodeURIComponent(selectedProjectId)}/ficheiros`;
+    const response = await fetch(endpoint, {
+      method: editing ? 'PUT' : 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(payload)
+    });
+    const data = await response.json();
+    if (!response.ok || !data.success) throw new Error(data.error || 'Não foi possível guardar o ficheiro.');
+    const mensagemCommitGuardada = commitMessage.value;
+    fileFeedback.textContent = editing ? 'Ficheiro atualizado com sucesso.' : 'Ficheiro guardado com sucesso.';
+    event.target.reset();
+    commitMessage.value = mensagemCommitGuardada;
+    editingFileId = null;
+    document.getElementById('file-submit').textContent = 'GUARDAR FICHEIRO';
+    document.getElementById('cancel-edit').hidden = true;
+    await loadFiles(selectedProjectId);
+  } catch (error) {
+    fileFeedback.textContent = error.message;
+    fileFeedback.style.color = '#ff7b8a';
+  }
+});
+
+document.getElementById('ai-send-btn').addEventListener('click', async () => {
+  const promptInput = document.getElementById('ai-prompt');
+  const prompt = promptInput.value.trim();
+  if (!prompt) return;
+  aiResponse.textContent = '◌ A processar...';
+  promptInput.value = '';
+  try {
+    const response = await fetch('/api/ai/matrix', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({prompt})
+    });
+    const data = await response.json();
+    aiResponse.textContent = data.response || data.error || 'Resposta vazia.';
+  } catch (_error) {
+    aiResponse.textContent = '✗ Erro na ligação com a Matrix.';
+  }
+});
+
+loadProjects();
+</script>
+</body>
+</html>
