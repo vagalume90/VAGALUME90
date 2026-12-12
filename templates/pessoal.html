@@ -333,6 +333,10 @@ body {
 
 /* PERSY */
 
+.persy[hidden] {
+    display: none !important;
+}
+
 .persy {
     margin-top: 20px;
     background: linear-gradient(110deg, #20112e, #111126);
@@ -700,7 +704,7 @@ footer {
 
 
         <!-- PERSY -->
-        <section class="persy" id="persy">
+        <section class="persy" id="persy" hidden>
 
             <div>
                 <h3>🤖 Persy — Inteligência VG90</h3>
@@ -712,8 +716,8 @@ footer {
                 </p>
             </div>
 
-            <a class="button" href="https://persy-ai.onrender.com/" target="_blank">
-                ACEDER AO PERSY →
+            <a class="button" href="/painel">
+                ABRIR CHAT PERSY →
             </a>
 
         </section>
@@ -770,6 +774,32 @@ footer {
     </main>
 
 </div>
+
+
+<script>
+(async function verificarAcessoPersy() {
+    const secao = document.getElementById('persy');
+
+    if (!secao) return;
+
+    try {
+        const resposta = await fetch('/api/auth/me', {
+            method: 'GET',
+            credentials: 'include'
+        });
+
+        if (!resposta.ok) return;
+
+        const dados = await resposta.json();
+
+        if (dados.success && dados.access?.persy === true) {
+            secao.hidden = false;
+        }
+    } catch (error) {
+        console.error('Não foi possível validar o acesso ao Persy.');
+    }
+})();
+</script>
 
 </body>
 </html>

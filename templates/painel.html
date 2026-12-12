@@ -190,24 +190,134 @@ main {
     border-radius: 15px;
     background: linear-gradient(110deg, #271044, #111126);
     border: 1px solid #7000ff55;
+    box-shadow: 0 0 25px #7000ff12;
+}
+
+.persy-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
 }
 
 .persy h2 {
     color: #d1a6ff;
-    margin-bottom: 10px;
+    margin-bottom: 8px;
 }
 
-.persy p {
+.persy-heading p,
+.persy-note {
     color: var(--muted);
     line-height: 1.6;
 }
 
-.persy a {
-    display: inline-block;
-    margin-top: 15px;
-    color: var(--orange);
-    text-decoration: none;
+#persy-status {
+    color: #39ff9b;
+    font-size: 12px;
     font-weight: bold;
+}
+
+.persy-messages {
+    height: 360px;
+    overflow-y: auto;
+    padding: 15px;
+    border: 1px solid #ffffff16;
+    border-radius: 12px;
+    background: #080811bb;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.persy-empty {
+    color: var(--muted);
+    text-align: center;
+    margin: auto;
+}
+
+.persy-message {
+    max-width: 88%;
+    padding: 12px 15px;
+    border-radius: 12px;
+    line-height: 1.6;
+    font-size: 14px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.persy-message.user {
+    align-self: flex-end;
+    background: #7000ff38;
+    border: 1px solid #7000ff77;
+}
+
+.persy-message.assistant {
+    align-self: flex-start;
+    background: #ffffff0c;
+    border: 1px solid #ff9d0044;
+}
+
+.persy-form {
+    display: flex;
+    gap: 10px;
+    margin-top: 15px;
+}
+
+.persy-form textarea {
+    flex: 1;
+    min-width: 0;
+    resize: vertical;
+    padding: 13px;
+    border-radius: 9px;
+    border: 1px solid #7000ff77;
+    background: #080811;
+    color: var(--text);
+    font: inherit;
+}
+
+.persy-form textarea:focus {
+    outline: 1px solid var(--orange);
+}
+
+.persy-form button {
+    background: linear-gradient(110deg, #7000ff, #ff1493);
+    color: white;
+    align-self: stretch;
+}
+
+.persy-form button:disabled {
+    opacity: .5;
+    cursor: wait;
+}
+
+.persy-note {
+    margin-top: 12px;
+    font-size: 11px;
+}
+
+@media(max-width: 500px) {
+    .persy {
+        padding: 16px;
+    }
+
+    .persy-messages {
+        height: 320px;
+        padding: 10px;
+    }
+
+    .persy-form {
+        flex-direction: column;
+    }
+
+    .persy-form button {
+        min-height: 44px;
+    }
+
+    .persy-message {
+        max-width: 96%;
+    }
 }
 
 footer {
@@ -416,21 +526,39 @@ async function carregarPainel() {
 
             </section>
 
-            <section class="persy">
+            ${dados.access?.persy === true ? `
+            <section class="persy" id="persy-chat">
 
-                <h2>☥ PERSY — Inteligência Central</h2>
+                <div class="persy-heading">
+                    <div>
+                        <h2>☥ PERSY — Inteligência Central</h2>
+                        <p>O teu assistente do ecossistema VAGALUME90.</p>
+                    </div>
+                    <span id="persy-status">A verificar ligação...</span>
+                </div>
 
-                <p>
-                    O teu assistente inteligente do ecossistema VG90.
-                    Consulta, aprende e recebe orientação para
-                    desenvolver os teus projetos.
+                <div id="persy-messages" class="persy-messages"
+                     aria-live="polite">
+                    <p class="persy-empty">A preparar a conversa...</p>
+                </div>
+
+                <form id="persy-form" class="persy-form">
+                    <textarea id="persy-input"
+                        maxlength="4000"
+                        rows="2"
+                        placeholder="Escreve a tua mensagem para o Persy..."
+                        required></textarea>
+                    <button id="persy-send" type="submit">
+                        ENVIAR →
+                    </button>
+                </form>
+
+                <p class="persy-note">
+                    Comunicação protegida pelo Core VG90.
                 </p>
 
-                <a href="https://persy-ai.onrender.com/">
-                    CONVERSAR COM PERSY →
-                </a>
-
             </section>
+            ` : ''}
 
             <h2 class="section-title">
                 👤 A tua identidade
@@ -456,6 +584,10 @@ async function carregarPainel() {
 
         `;
 
+        if (dados.access?.persy === true) {
+            iniciarChatPersy();
+        }
+
     } catch (erro) {
 
         document.getElementById('conteudo').innerHTML = `
@@ -474,6 +606,147 @@ async function carregarPainel() {
 
     }
 
+}
+
+
+async function iniciarChatPersy() {
+    const messages = document.getElementById('persy-messages');
+    const status = document.getElementById('persy-status');
+    const form = document.getElementById('persy-form');
+    const input = document.getElementById('persy-input');
+    const send = document.getElementById('persy-send');
+
+    if (!messages || !status || !form || !input || !send) return;
+
+    let chatDisponivel = false;
+    send.disabled = true;
+
+    function adicionarMensagem(role, content) {
+        const vazio = messages.querySelector('.persy-empty');
+        if (vazio) vazio.remove();
+
+        const elemento = document.createElement('div');
+        elemento.className = 'persy-message ' +
+            (role === 'user' ? 'user' : 'assistant');
+
+        elemento.textContent = String(content ?? '');
+        messages.appendChild(elemento);
+        messages.scrollTop = messages.scrollHeight;
+    }
+
+    try {
+        const resposta = await fetch('/api/persy/status', {
+            method: 'GET',
+            credentials: 'include'
+        });
+
+        const dados = await resposta.json();
+
+        if (!resposta.ok || !dados.success) {
+            throw new Error(dados.error || 'Não foi possível verificar o Persy.');
+        }
+
+        if (dados.ready_for_chat === true) {
+            chatDisponivel = true;
+            status.textContent = '● PERSY ONLINE';
+            send.disabled = false;
+        } else {
+            status.textContent = 'IA NÃO CONFIGURADA';
+            adicionarMensagem(
+                'assistant',
+                'O Persy está disponível, mas ainda não tem fornecedores de IA configurados.'
+            );
+        }
+
+    } catch (erro) {
+        status.textContent = 'LIGAÇÃO INDISPONÍVEL';
+        adicionarMensagem(
+            'assistant',
+            erro.message || 'Não foi possível estabelecer ligação ao Persy.'
+        );
+    }
+
+    try {
+        const resposta = await fetch('/api/persy/history', {
+            method: 'GET',
+            credentials: 'include'
+        });
+
+        const dados = await resposta.json();
+
+        if (!resposta.ok || !dados.success) {
+            throw new Error(dados.error || 'Não foi possível carregar o histórico.');
+        }
+
+        if (Array.isArray(dados.history)) {
+            messages.replaceChildren();
+
+            dados.history.forEach(item => {
+                if (item.role === 'user' || item.role === 'assistant') {
+                    adicionarMensagem(item.role, item.content);
+                }
+            });
+        }
+
+        if (!messages.children.length) {
+            const vazio = document.createElement('p');
+            vazio.className = 'persy-empty';
+            vazio.textContent = 'Conversa iniciada. Como posso ajudar?';
+            messages.appendChild(vazio);
+        }
+
+    } catch (erro) {
+        adicionarMensagem(
+            'assistant',
+            'Não foi possível recuperar o histórico: ' + erro.message
+        );
+    }
+
+    form.addEventListener('submit', async function(event) {
+        event.preventDefault();
+
+        const message = input.value.trim();
+
+        if (!message || !chatDisponivel || send.disabled) return;
+
+        adicionarMensagem('user', message);
+        input.value = '';
+        send.disabled = true;
+        input.disabled = true;
+        status.textContent = '● PERSY A RESPONDER...';
+
+        try {
+            const resposta = await fetch('/api/persy/ask', {
+                method: 'POST',
+                credentials: 'include',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ message })
+            });
+
+            const dados = await resposta.json();
+
+            if (!resposta.ok || !dados.success) {
+                throw new Error(dados.error || 'O Persy não conseguiu responder.');
+            }
+
+            adicionarMensagem('assistant', dados.reply || 'Resposta vazia.');
+            status.textContent = '● PERSY ONLINE';
+
+        } catch (erro) {
+            adicionarMensagem(
+                'assistant',
+                erro.message || 'Falha na comunicação com o Persy.'
+            );
+            status.textContent = 'ERRO NA COMUNICAÇÃO';
+
+        } finally {
+            input.disabled = false;
+            send.disabled = !chatDisponivel;
+            input.focus();
+        }
+    });
 }
 
 

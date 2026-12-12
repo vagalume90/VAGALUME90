@@ -55,6 +55,10 @@ const N8N_WEBHOOK_URL =
 const VG90_SERVICE_SECRET =
     process.env.VG90_SERVICE_SECRET || '';
 
+// Identidade exclusiva do Operador Alfa
+const VG90_OPERATOR_UID =
+    (process.env.VG90_OPERATOR_UID || '').trim();
+
 
 // ==========================================================================
 // 2. VALIDAÇÃO DAS VARIÁVEIS
@@ -314,6 +318,114 @@ function exigirLogin(
 
     next();
 
+}
+
+
+// ==========================================================================
+// 6.1. PROTEÇÃO DO OPERADOR ALFA
+// ==========================================================================
+
+async function exigirOperadorAlfa(req, res, next) {
+
+    if (!req.session || !req.session.userId) {
+        return res.status(401).json({
+            success: false,
+            error: 'Autenticação necessária.'
+        });
+    }
+
+    if (!VG90_OPERATOR_UID) {
+        return res.status(403).json({
+            success: false,
+            error: 'Operador Alfa não configurado.'
+        });
+    }
+
+    try {
+        const utilizador = await User.findById(
+            req.session.userId
+        ).select('uid').lean();
+
+        if (!utilizador || utilizador.uid !== VG90_OPERATOR_UID) {
+            return res.status(403).json({
+                success: false,
+                error: 'Acesso reservado ao Operador Alfa.'
+            });
+        }
+
+        req.operadorAlfa = true;
+        next();
+
+    } catch (error) {
+        console.error('Erro ao validar Operador Alfa:', error);
+
+        return res.status(500).json({
+            success: false,
+            error: 'Não foi possível validar a autorização.'
+        });
+    }
+}
+
+
+// ==========================================================================
+// 6.2. ACESSO CONTROLADO AO PERSY
+// ==========================================================================
+
+async function exigirAcessoPersy(req, res, next) {
+
+    if (!req.session || !req.session.userId) {
+        return res.status(401).json({
+            success: false,
+            error: 'Autenticação necessária.'
+        });
+    }
+
+    try {
+        const utilizador = await User.findById(
+            req.session.userId
+        ).select('uid').lean();
+
+        if (!utilizador) {
+            return res.status(401).json({
+                success: false,
+                error: 'Sessão inválida.'
+            });
+        }
+
+        if (
+            VG90_OPERATOR_UID &&
+            utilizador.uid === VG90_OPERATOR_UID
+        ) {
+            req.vg90Access = 'operator_alfa';
+            return next();
+        }
+
+        const autorizacao = await VG90Authorization.findOne({
+            uid: utilizador.uid,
+            role: 'admin',
+            area: 'persy',
+            status: 'active',
+            permissions: 'persy.access'
+        }).lean();
+
+        if (!autorizacao) {
+            return res.status(403).json({
+                success: false,
+                error: 'Acesso ao Persy não autorizado.'
+            });
+        }
+
+        req.vg90Access = 'admin';
+        return next();
+
+    } catch (error) {
+        console.error('Erro ao validar acesso ao Persy:', error);
+
+        return res.status(500).json({
+            success: false,
+            error: 'Não foi possível validar o acesso ao Persy.'
+        });
+    }
 }
 
 
@@ -643,6 +755,51 @@ const User =
         UserSchema
     );
 
+
+
+// ==========================================================================
+// AUTORIZAÇÃO CENTRAL VG90
+// ==========================================================================
+
+const VG90AuthorizationSchema = new mongoose.Schema({
+    uid: { type: String, required: true, unique: true },
+    role: { type: String, enum: ['admin'], required: true },
+    area: { type: String, required: true },
+    permissions: { type: [String], default: [] },
+    status: {
+        type: String,
+        enum: ['active', 'suspended', 'revoked'],
+        default: 'active'
+    },
+    created_by_uid: { type: String, required: true },
+    updated_by_uid: { type: String, default: null }
+}, {
+    timestamps: true,
+    collection: 'vg90_authorizations'
+});
+
+const VG90Authorization =
+    mongoose.models.VG90Authorization ||
+    mongoose.model('VG90Authorization', VG90AuthorizationSchema);
+
+
+// ==========================================================================
+// AUDITORIA DE AUTORIZAÇÕES VG90
+// ==========================================================================
+
+const VG90AuditLogSchema = new mongoose.Schema({
+    actor_uid: { type: String, required: true, index: true },
+    action: { type: String, required: true },
+    target_uid: { type: String, default: null, index: true },
+    details: { type: mongoose.Schema.Types.Mixed, default: {} }
+}, {
+    timestamps: true,
+    collection: 'vg90_authorization_audit'
+});
+
+const VG90AuditLog =
+    mongoose.models.VG90AuditLog ||
+    mongoose.model('VG90AuditLog', VG90AuditLogSchema);
 
 // ==========================================================================
 // 10. FREELANCER / MERCADO DE TALENTOS
@@ -1470,6 +1627,19 @@ app.get(
             }
 
 
+            const acessoPersy =
+                Boolean(
+                    VG90_OPERATOR_UID &&
+                    utilizador.uid === VG90_OPERATOR_UID
+                ) ||
+                Boolean(await VG90Authorization.findOne({
+                    uid: utilizador.uid,
+                    role: 'admin',
+                    area: 'persy',
+                    status: 'active',
+                    permissions: 'persy.access'
+                }).select('_id').lean());
+
             return res.json({
 
                 success:
@@ -1478,7 +1648,11 @@ app.get(
                 identity:
                     identidadePublica(
                         utilizador
-                    )
+                    ),
+
+                access: {
+                    persy: acessoPersy
+                }
 
             });
 
@@ -2318,7 +2492,7 @@ app.get(
 
 app.get(
     '/api/persy/command-center',
-    exigirLogin,
+    exigirOperadorAlfa,
     async (req, res) => {
 
         try {
@@ -2493,7 +2667,7 @@ app.get(
 // 23. PERSY — CHAT, MEMÓRIA E ESTADO (DENTRO DO CORE)
 // ========================================================================== 
 
-app.get('/api/persy/status', exigirLogin, async (req, res) => {
+app.get('/api/persy/status', exigirAcessoPersy, async (req, res) => {
     try {
         const providers = persyProviders().map(p => p.name);
         const user = await User.findById(req.session.userId).select('uid nome').lean();
@@ -2514,7 +2688,7 @@ app.get('/api/persy/status', exigirLogin, async (req, res) => {
     }
 });
 
-app.post('/api/persy/ask', exigirLogin, async (req, res) => {
+app.post('/api/persy/ask', exigirAcessoPersy, async (req, res) => {
     try {
         const message = typeof req.body?.message === 'string' ? req.body.message.trim() : '';
         if (!message) return res.status(400).json({ success: false, error: 'Escreve uma mensagem para o Persy.' });
@@ -2528,7 +2702,10 @@ app.post('/api/persy/ask', exigirLogin, async (req, res) => {
         const history = previous.reverse().map(item => ({ role: item.role, content: item.content }));
         const result = await persyGenerate([
             ...history,
-            { role: 'user', content: `Operador VG90 ${user.nome} (${user.uid}) diz: ${message}` }
+            {
+                role: 'user',
+                content: `${req.vg90Access === 'operator_alfa' ? 'Operador Alfa' : 'Administrador autorizado VG90'} ${user.nome} (${user.uid}) diz: ${message}`
+            }
         ]);
 
         await PersyMemory.insertMany([
@@ -2555,7 +2732,7 @@ app.post('/api/persy/ask', exigirLogin, async (req, res) => {
     }
 });
 
-app.get('/api/persy/history', exigirLogin, async (req, res) => {
+app.get('/api/persy/history', exigirAcessoPersy, async (req, res) => {
     try {
         const history = await PersyMemory.find({ user_id: req.session.userId })
             .sort({ created_at: 1 }).limit(100).select('role content created_at').lean();
