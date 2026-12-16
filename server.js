@@ -30,10 +30,13 @@ const express = require('express');
 const cors = require('cors');
 const mongoose = require('mongoose');
 const crypto = require('crypto');
+const { prepararDistribuicaoBeneficio } = require('./core/operator/benefit-engine');
 const session = require('express-session');
 const MongoStore = require('connect-mongo');
 const argon2 = require('argon2');
 const path = require('path');
+const { validarPedidoXP } = require('./core/operator/reward-validation');
+const { validarPedidoArena, criarHashResposta, correspondeSubmissao } = require('./core/operator/arena-submission');
 
 const app = express();
 
@@ -800,6 +803,99 @@ const VG90AuditLogSchema = new mongoose.Schema({
 const VG90AuditLog =
     mongoose.models.VG90AuditLog ||
     mongoose.model('VG90AuditLog', VG90AuditLogSchema);
+
+
+// ==========================================================================
+// OPERAÇÕES DE RECOMPENSA VG90 — IDEMPOTÊNCIA
+// ==========================================================================
+
+const VG90RewardOperationSchema = new mongoose.Schema({
+    operation_id: {
+        type: String,
+        required: true,
+        unique: true
+    },
+    actor_uid: {
+        type: String,
+        required: true
+    },
+    target_uid: {
+        type: String,
+        required: true
+    },
+    resource: {
+        type: String,
+        required: true,
+        enum: ['xp']
+    },
+    amount: {
+        type: Number,
+        required: true,
+        min: 1
+    },
+    status: {
+        type: String,
+        required: true,
+        enum: ['completed']
+    }
+}, {
+    timestamps: true,
+    collection: 'vg90_reward_operations'
+});
+
+const VG90RewardOperation =
+    mongoose.models.VG90RewardOperation ||
+    mongoose.model('VG90RewardOperation', VG90RewardOperationSchema);
+
+
+// ==========================================================================
+// SUBMISSÕES DA ARENA — IDEMPOTÊNCIA POR UTILIZADOR
+// ==========================================================================
+
+const VG90ArenaSubmissionSchema = new mongoose.Schema({
+    user_id: {
+        type: mongoose.Schema.Types.ObjectId,
+        required: true
+    },
+    target_uid: {
+        type: String,
+        required: true
+    },
+    submission_id: {
+        type: String,
+        required: true
+    },
+    desafio_id: {
+        type: String,
+        required: true
+    },
+    resposta_hash: {
+        type: String,
+        required: true
+    },
+    resultado: {
+        type: mongoose.Schema.Types.Mixed,
+        required: true
+    }
+}, {
+    timestamps: true,
+    collection: 'vg90_arena_submissions'
+});
+
+VG90ArenaSubmissionSchema.index(
+    { user_id: 1, submission_id: 1 },
+    {
+        unique: true,
+        name: 'uniq_user_arena_submission'
+    }
+);
+
+const VG90ArenaSubmission =
+    mongoose.models.VG90ArenaSubmission ||
+    mongoose.model('VG90ArenaSubmission', VG90ArenaSubmissionSchema);
+
+
+
 
 // ==========================================================================
 // 10. FREELANCER / MERCADO DE TALENTOS
@@ -2007,6 +2103,274 @@ app.post(
 // 20. ZONA DE GUERRA / ARENA
 // ==========================================================================
 
+
+// ==========================================================================
+// CONCESSÃO ADMINISTRATIVA DE XP — OPERADOR ALFA
+// ==========================================================================
+
+app.post(
+    '/api/operator/rewards/xp',
+    exigirOperadorAlfa,
+    async (req, res) => {
+
+        const validation = validarPedidoXP(req.body);
+
+        if (!validation.valid) {
+            return res.status(400).json({
+                success: false,
+                error: 'Indica target_uid, amount inteiro positivo e operation_id válido.'
+            });
+        }
+
+        const {
+            targetUid,
+            amount,
+            operationId
+        } = validation;
+
+        const actorUid = req.actorUid;
+
+        if (
+            typeof actorUid !== 'string' ||
+            actorUid !== VG90_OPERATOR_UID
+        ) {
+            return res.status(403).json({
+                success: false,
+                error: 'Identidade do Operador Alfa não validada.'
+            });
+        }
+
+        const distribuicao = prepararDistribuicaoBeneficio({
+            targetUid,
+            actorUid,
+            operatorUid: VG90_OPERATOR_UID,
+            source: 'operator_admin',
+            benefitKey: 'xp',
+            amount,
+            operationId,
+            catalog: {
+                xp: { enabled: true }
+            }
+        });
+
+        if (!distribuicao.valid) {
+            return res.status(403).json({
+                success: false,
+                error: 'A política de concessão de XP não autorizou a operação.'
+            });
+        }
+
+        const targetUidPreparado = distribuicao.targetUid;
+        const amountPreparado = distribuicao.amount;
+        const operationIdPreparado = distribuicao.operationId;
+
+        let mongoSession;
+
+        try {
+            await VG90RewardOperation.init();
+
+            mongoSession = await mongoose.startSession();
+
+            let result = null;
+
+            await mongoSession.withTransaction(async () => {
+
+                const existing =
+                    await VG90RewardOperation.findOne({
+                        operation_id: operationIdPreparado
+                    }).session(mongoSession);
+
+                if (existing) {
+
+                    const sameOperation =
+                        existing.actor_uid === actorUid &&
+                        existing.target_uid === targetUidPreparado &&
+                        existing.resource === 'xp' &&
+                        existing.amount === amountPreparado;
+
+                    if (!sameOperation) {
+                        const conflict = new Error(
+                            'Este identificador já foi utilizado noutra operação.'
+                        );
+                        conflict.statusCode = 409;
+                        throw conflict;
+                    }
+
+                    result = {
+                        duplicate: true,
+                        operation_id: operationIdPreparado,
+                        target_uid: targetUidPreparadoPreparado,
+                        amount: amountPreparado
+                    };
+
+                    return;
+                }
+
+                const target = await User.findOne({
+                    uid: targetUidPreparado
+                }).session(mongoSession);
+
+                if (!target) {
+                    const notFound = new Error(
+                        'Utilizador destinatário não encontrado.'
+                    );
+                    notFound.statusCode = 404;
+                    throw notFound;
+                }
+
+                if (!target.combate) {
+                    target.combate = {};
+                }
+
+                const previousXp =
+                    Number(target.combate.xp || 0);
+
+                const newXp = previousXp + amountPreparado;
+
+                if (
+                    !Number.isSafeInteger(previousXp) ||
+                    !Number.isSafeInteger(newXp)
+                ) {
+                    const invalidXp = new Error(
+                        'O saldo de XP não permite esta operação com segurança numérica.'
+                    );
+                    invalidXp.statusCode = 409;
+                    throw invalidXp;
+                }
+
+                target.combate.xp = newXp;
+
+                await target.save({
+                    session: mongoSession
+                });
+
+                const operation = new VG90RewardOperation({
+                    operation_id: operationIdPreparado,
+                    actor_uid: actorUid,
+                    target_uid: targetUidPreparadoPreparado,
+                    resource: 'xp',
+                    amount: amountPreparado,
+                    status: 'completed'
+                });
+
+                await operation.save({
+                    session: mongoSession
+                });
+
+                const audit = new VG90AuditLog({
+                    actor_uid: actorUid,
+                    action: 'operator_alfa.xp.granted',
+                    target_uid: targetUidPreparadoPreparado,
+                    details: {
+                        operation_id: operationIdPreparado,
+                        resource: 'xp',
+                        amount: amountPreparado,
+                        previous_xp: previousXp,
+                        new_xp: newXp
+                    }
+                });
+
+                await audit.save({
+                    session: mongoSession
+                });
+
+                result = {
+                    duplicate: false,
+                    operation_id: operationIdPreparado,
+                    target_uid: targetUidPreparadoPreparado,
+                    amount: amountPreparado,
+                    previous_xp: previousXp,
+                    new_xp: newXp
+                };
+            });
+
+            return res.status(200).json({
+                success: true,
+                ...result
+            });
+
+        } catch (error) {
+
+            // Reconhecer uma operação concorrente já registada.
+            if (error && error.code === 11000) {
+                try {
+                    const existingOperation =
+                        await VG90RewardOperation.findOne({
+                            operation_id: operationIdPreparado
+                        }).lean();
+
+                    if (existingOperation) {
+                        const sameOperation =
+                            existingOperation.actor_uid === actorUid &&
+                            existingOperation.target_uid === targetUidPreparado &&
+                            existingOperation.resource === 'xp' &&
+                            existingOperation.amount === amountPreparado;
+
+                        if (sameOperation) {
+                            return res.status(200).json({
+                                success: true,
+                                duplicate: true,
+                                operation_id: operationIdPreparado,
+                                target_uid: targetUidPreparadoPreparado,
+                                amount: amountPreparado
+                            });
+                        }
+
+                        return res.status(409).json({
+                            success: false,
+                            error: 'Este identificador já foi utilizado noutra operação.'
+                        });
+                    }
+                } catch (lookupError) {
+                    console.error(
+                        'Erro ao verificar operação duplicada:',
+                        lookupError
+                    );
+                }
+            }
+
+            if (error.statusCode) {
+                return res.status(error.statusCode).json({
+                    success: false,
+                    error: error.message
+                });
+            }
+
+            console.error(
+                'Erro na concessão administrativa de XP:',
+                error
+            );
+
+            const message =
+                String(error.message || '').toLowerCase();
+
+            if (
+                message.includes('transaction numbers') ||
+                message.includes('replica set') ||
+                message.includes('transaction is not supported') ||
+                message.includes('does not support transactions')
+            ) {
+                return res.status(503).json({
+                    success: false,
+                    error: 'A base de dados não suporta transações MongoDB neste momento. Nenhum crédito foi confirmado.'
+                });
+            }
+
+            return res.status(500).json({
+                success: false,
+                error: 'Não foi possível concluir a concessão de XP.'
+            });
+
+        } finally {
+
+            if (mongoSession) {
+                await mongoSession.endSession();
+            }
+        }
+    }
+);
+
+
 const desafiosArena = {
 
     opt_01: {
@@ -2029,192 +2393,347 @@ app.post(
     '/api/guerra/submeter',
     exigirLogin,
     async (req, res) => {
+        let mongoSession;
 
         try {
+            const pedido = validarPedidoArena(req.body);
 
-            const {
+            if (!pedido.valid) {
+                return res.status(400).json({
+                    success: false,
+                    error: 'Submissão inválida. Envie submission_id, desafio_id e resposta_utilizador válidos.'
+                });
+            }
 
-                desafio_id,
-
-                resposta_utilizador
-
-            } =
-                req.body || {};
-
-
-            const guerreiro =
-                await User.findById(
-                    req.session.userId
-                );
-
+            const guerreiro = await User.findById(req.session.userId);
 
             if (!guerreiro) {
-
                 return res.status(401).json({
-
-                    success:
-                        false,
-
-                    error:
-                        'Sessão inválida.'
-
+                    success: false,
+                    error: 'Sessão inválida.'
                 });
-
             }
 
-
-            const desafio =
-                desafiosArena[
-                    desafio_id
-                ];
-
+            const desafio = desafiosArena[pedido.challengeId];
 
             if (!desafio) {
-
                 return res.status(400).json({
-
-                    success:
-                        false,
-
-                    error:
-                        'Desafio inválido.'
-
+                    success: false,
+                    error: 'Desafio inválido.'
                 });
-
             }
 
+            const resposta = pedido.answer.toLowerCase();
+            const respostaHash = criarHashResposta(pedido.answer);
+            const isCorreto = resposta.includes(desafio.resposta_chave);
 
-            const resposta =
-                String(
-                    resposta_utilizador || ''
-                ).toLowerCase();
+            await VG90ArenaSubmission.init();
 
+            if (isCorreto) {
+                await VG90RewardOperation.init();
+            }
 
-            const isCorreto =
-                resposta.includes(
-                    desafio.resposta_chave
-                );
+            const anterior = await VG90ArenaSubmission.findOne({
+                user_id: guerreiro._id,
+                submission_id: pedido.submissionId
+            }).lean();
 
-
-            if (!isCorreto) {
-
-                guerreiro.combate.precisao_prompts =
-                    Math.max(
-                        0,
-                        guerreiro.combate.precisao_prompts -
-                            10
-                    );
-
-
-                await guerreiro.save();
-
+            if (anterior) {
+                if (!correspondeSubmissao(anterior, pedido)) {
+                    return res.status(409).json({
+                        success: false,
+                        error: 'Este submission_id já foi utilizado com outro desafio ou resposta.'
+                    });
+                }
 
                 return res.status(200).json({
-
-                    success:
-                        true,
-
-                    status_combate:
-                        'DERROTA',
-
-                    precisao:
-                        guerreiro.combate.precisao_prompts,
-
-                    novo_xp:
-                        guerreiro.combate.xp,
-
-                    status_sistema:
-                        guerreiro.status_sistema
-
+                    ...anterior.resultado,
+                    repetida: true
                 });
-
             }
 
+            let resultadoFinal;
+            let repetida = false;
 
-            guerreiro.combate.xp +=
-                desafio.xp_recompensa;
+            mongoSession = await mongoose.startSession();
 
+            await mongoSession.withTransaction(async () => {
+                resultadoFinal = undefined;
+                repetida = false;
 
-            guerreiro.combate.desafios_concluidos +=
-                1;
+                const existente = await VG90ArenaSubmission.findOne({
+                    user_id: guerreiro._id,
+                    submission_id: pedido.submissionId
+                }).session(mongoSession);
 
-
-            await guerreiro.save();
-
-
-            if (
-                guerreiro.combate.xp >=
-                2000
-            ) {
-
-                await Freelancer.findOneAndUpdate(
-
-                    {
-                        user_id:
-                            guerreiro._id
-                    },
-
-                    {
-                        badge_guerra_verificado:
-                            true
-                    },
-
-                    {
-                        upsert:
-                            true,
-
-                        new:
-                            true
+                if (existente) {
+                    if (!correspondeSubmissao(existente, pedido)) {
+                        const conflict = new Error(
+                            'Identificador de submissão reutilizado.'
+                        );
+                        conflict.statusCode = 409;
+                        throw conflict;
                     }
 
-                );
+                    resultadoFinal = existente.resultado;
+                    repetida = true;
+                    return;
+                }
 
-            }
+                const alvo = await User.findById(guerreiro._id)
+                    .session(mongoSession);
 
+                if (!alvo) {
+                    throw new Error('Utilizador da Arena não encontrado.');
+                }
+
+                if (!alvo.combate) {
+                    alvo.combate = {};
+                }
+
+                if (!isCorreto) {
+                    const precisaoAnterior = Number(
+                        alvo.combate.precisao_prompts ?? 100
+                    );
+
+                    const xpAtual = Number(alvo.combate.xp ?? 0);
+
+                    if (
+                        !Number.isSafeInteger(precisaoAnterior) ||
+                        !Number.isSafeInteger(xpAtual)
+                    ) {
+                        throw new Error('Estado de combate inválido.');
+                    }
+
+                    alvo.combate.precisao_prompts = Math.max(
+                        0,
+                        precisaoAnterior - 10
+                    );
+
+                    await alvo.save({ session: mongoSession });
+
+                    resultadoFinal = {
+                        success: true,
+                        status_combate: 'DERROTA',
+                        precisao: alvo.combate.precisao_prompts,
+                        novo_xp: alvo.combate.xp,
+                        status_sistema: alvo.status_sistema
+                    };
+
+                    await new VG90AuditLog({
+                        actor_uid: 'ARENA',
+                        action: 'arena.submission.processed',
+                        target_uid: alvo.uid,
+                        details: {
+                            submission_id: pedido.submissionId,
+                            desafio_id: pedido.challengeId,
+                            result: 'DERROTA'
+                        }
+                    }).save({ session: mongoSession });
+
+                } else {
+                    const operationId = `ARENA_${crypto.randomUUID()}`;
+
+                    const distribuicao = prepararDistribuicaoBeneficio({
+                        targetUid: alvo.uid,
+                        operatorUid: VG90_OPERATOR_UID,
+                        benefitKey: 'xp',
+                        amount: desafio.xp_recompensa,
+                        operationId,
+                        catalog: {
+                            xp: { enabled: true }
+                        }
+                    });
+
+                    if (!distribuicao.valid) {
+                        throw new Error(
+                            `Política de XP rejeitou a distribuição: ${distribuicao.reason}`
+                        );
+                    }
+
+                    const xpAnterior = Number(alvo.combate.xp ?? 0);
+                    const desafiosAnteriores = Number(
+                        alvo.combate.desafios_concluidos ?? 0
+                    );
+
+                    const novoXp = xpAnterior + desafio.xp_recompensa;
+                    const novosDesafios = desafiosAnteriores + 1;
+
+                    if (
+                        !Number.isSafeInteger(xpAnterior) ||
+                        !Number.isSafeInteger(novoXp) ||
+                        !Number.isSafeInteger(desafiosAnteriores) ||
+                        !Number.isSafeInteger(novosDesafios)
+                    ) {
+                        throw new Error(
+                            'Valor de XP ou desafios excede a precisão segura.'
+                        );
+                    }
+
+                    alvo.combate.xp = novoXp;
+                    alvo.combate.desafios_concluidos = novosDesafios;
+
+                    await alvo.save({ session: mongoSession });
+
+                    await new VG90RewardOperation({
+                        operation_id: operationId,
+                        actor_uid: 'ARENA',
+                        target_uid: alvo.uid,
+                        resource: 'xp',
+                        amount: desafio.xp_recompensa,
+                        status: 'completed'
+                    }).save({ session: mongoSession });
+
+                    await new VG90AuditLog({
+                        actor_uid: 'ARENA',
+                        action: 'arena.benefit.distributed',
+                        target_uid: alvo.uid,
+                        details: {
+                            operation_id: operationId,
+                            submission_id: pedido.submissionId,
+                            resource: 'xp',
+                            amount: desafio.xp_recompensa,
+                            previous_xp: xpAnterior,
+                            new_xp: novoXp,
+                            policy: distribuicao.policy,
+                            operator_alfa: distribuicao.isOperatorAlfa
+                        }
+                    }).save({ session: mongoSession });
+
+                    if (novoXp >= 2000) {
+                        await Freelancer.findOneAndUpdate(
+                            { user_id: alvo._id },
+                            {
+                                $set: {
+                                    badge_guerra_verificado: true
+                                }
+                            },
+                            {
+                                upsert: true,
+                                new: true,
+                                session: mongoSession
+                            }
+                        );
+                    }
+
+                    resultadoFinal = {
+                        success: true,
+                        status_combate: 'VITÓRIA',
+                        novo_xp: novoXp,
+                        politica_beneficio: distribuicao.policy,
+                        operador_alfa: distribuicao.isOperatorAlfa,
+                        status_sistema: alvo.status_sistema
+                    };
+
+                    await new VG90AuditLog({
+                        actor_uid: 'ARENA',
+                        action: 'arena.submission.processed',
+                        target_uid: alvo.uid,
+                        details: {
+                            submission_id: pedido.submissionId,
+                            desafio_id: pedido.challengeId,
+                            result: 'VITÓRIA',
+                            operation_id: operationId
+                        }
+                    }).save({ session: mongoSession });
+                }
+
+                await new VG90ArenaSubmission({
+                    user_id: alvo._id,
+                    target_uid: alvo.uid,
+                    submission_id: pedido.submissionId,
+                    desafio_id: pedido.challengeId,
+                    resposta_hash: respostaHash,
+                    resultado: resultadoFinal
+                }).save({ session: mongoSession });
+            });
 
             return res.status(200).json({
-
-                success:
-                    true,
-
-                status_combate:
-                    'VITÓRIA',
-
-                novo_xp:
-                    guerreiro.combate.xp,
-
-                status_sistema:
-                    guerreiro.status_sistema
-
+                ...resultadoFinal,
+                ...(repetida ? { repetida: true } : {})
             });
 
-        }
+        } catch (error) {
+            console.error('Erro na Arena:', error);
 
-        catch (error) {
+            if (error && error.code === 11000) {
+                try {
+                    const pedido = validarPedidoArena(req.body);
 
-            console.error(
-                'Erro na Arena:',
-                error
-            );
+                    if (pedido.valid) {
+                        const anterior = await VG90ArenaSubmission.findOne({
+                            user_id: req.session.userId,
+                            submission_id: pedido.submissionId
+                        }).lean();
 
+                        if (anterior) {
+                            if (!correspondeSubmissao(anterior, pedido)) {
+                                return res.status(409).json({
+                                    success: false,
+                                    error: 'Este submission_id já foi utilizado com outro desafio ou resposta.'
+                                });
+                            }
+
+                            return res.status(200).json({
+                                ...anterior.resultado,
+                                repetida: true
+                            });
+                        }
+                    }
+                } catch (lookupError) {
+                    console.error(
+                        'Erro ao recuperar submissão repetida:',
+                        lookupError
+                    );
+                }
+
+                console.error(
+                    'E11000 sem submissão Arena correspondente.'
+                );
+            }
+
+            if (error && error.statusCode === 409) {
+                return res.status(409).json({
+                    success: false,
+                    error: 'Este submission_id já foi utilizado com outro desafio ou resposta.'
+                });
+            }
+
+            const message = String(error?.message || '').toLowerCase();
+
+            if (
+                message.includes('transaction numbers') ||
+                message.includes('replica set') ||
+                message.includes('transaction is not supported') ||
+                message.includes('does not support transactions')
+            ) {
+                return res.status(503).json({
+                    success: false,
+                    error: 'A base de dados não suporta transações MongoDB neste momento. Nenhuma alteração foi confirmada.'
+                });
+            }
 
             return res.status(500).json({
-
-                success:
-                    false,
-
-                error:
-                    'Erro no processamento da Arena.'
-
+                success: false,
+                error: 'Erro no processamento da Arena.'
             });
 
+        } finally {
+            if (mongoSession) {
+                try {
+                    await mongoSession.endSession();
+                } catch (sessionError) {
+                    console.error(
+                        'Erro ao fechar sessão da Arena:',
+                        sessionError
+                    );
+                }
+            }
         }
-
     }
 );
 
 
-// ==========================================================================
 // 21. MERCADO — REGISTAR AQUISIÇÃO
 // ==========================================================================
 
@@ -2520,6 +3039,66 @@ app.get(
                 });
             }
 
+            // Diagnóstico de topologia pela ligação existente do Core.
+            let mongoTopology;
+
+            try {
+                const hello =
+                    await mongoose.connection.db.admin().command({
+                        hello: 1
+                    });
+
+                const sessionsSupported =
+                    Number.isFinite(
+                        hello.logicalSessionTimeoutMinutes
+                    );
+
+                const replicaSet = Boolean(hello.setName);
+                const mongos = hello.msg === 'isdbgrid';
+
+                mongoTopology = {
+                    topology: mongos
+                        ? 'SHARDED_CLUSTER'
+                        : replicaSet
+                            ? 'REPLICA_SET'
+                            : 'STANDALONE_OR_UNKNOWN',
+
+                    sessions_supported: sessionsSupported,
+
+                    transaction_compatibility:
+                        sessionsSupported && (replicaSet || mongos)
+                            ? 'POTENTIAL'
+                            : 'NOT_SUPPORTED',
+
+                    writable_primary:
+                        hello.isWritablePrimary === true,
+
+                    min_wire_version:
+                        Number.isFinite(hello.minWireVersion)
+                            ? hello.minWireVersion
+                            : null,
+
+                    max_wire_version:
+                        Number.isFinite(hello.maxWireVersion)
+                            ? hello.maxWireVersion
+                            : null
+                };
+
+            } catch (diagnosticError) {
+                console.error(
+                    'Diagnóstico da topologia MongoDB indisponível:',
+                    diagnosticError.message
+                );
+
+                mongoTopology = {
+                    topology: 'UNKNOWN',
+                    sessions_supported: false,
+                    transaction_compatibility: 'UNKNOWN',
+                    writable_primary: false,
+                    diagnostic: 'UNAVAILABLE'
+                };
+            }
+
             // Estatísticas reais do ecossistema
             const [
                 totalUtilizadores,
@@ -2589,6 +3168,8 @@ app.get(
                     memory: 'MONGODB'
 
                 },
+
+                database_topology: mongoTopology,
 
                 modulos: {
 
